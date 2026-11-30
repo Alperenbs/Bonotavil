@@ -163,7 +163,6 @@
       <button class="btn hdr-btn" id="bxtBtn" onclick="toggleBxt()"><b>Fiyat / Getiri</b><small>Ekranı</small></button>
       <button class="btn hdr-btn" id="tlcfBtn" onclick="toggleTlCf()"><b>TL DİBS</b><small>Nakit Akış</small></button>
       <button class="btn hdr-btn" id="ypcfBtn" onclick="toggleYpCf()"><b>YP DİBS</b><small>Nakit Akış</small></button>
-      <button class="btn hdr-btn" id="ebBtn" onclick="anaEkran();selectCur('EB')"><b>EUROBOND</b><small>Hesaplama</small></button>
     </div>
   </header>
 
@@ -1590,13 +1589,13 @@ function hesaplaEb(fiyat, tutar){
     rows.push({lbl:`Kupon Ödemesi #${i+1} (%${Number(x.kupon).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:4})}${duz})`, date:fmtDate(EB.iso(x.d)), val:k});
   });
   const anapara = adet, kazanc = (toplamKupon+anapara) - yatirilan;
-  const not = `${f===2?'Yıllık eşdeğer':'6 aylık eşdeğer'} %${fmtNum(esd*100,2)} · temiz ${fmtNum(temiz100,3)} · işlemiş faiz ${fmtNum(an.ai*10,2)} (${an.gun} gün)`;
+  const not = `${f===2?'Yıllık eşdeğer':'6 aylık eşdeğer'} %${fmtNum(esd*100,4)} · temiz ${fmtNum(temiz100,3)} · işlemiş faiz ${fmtNum(an.ai*10,2)} (${an.gun} gün)`;
   let html = `<div class="seclabel">Sonuç — ${displayName(b)}</div>`;
   html += `<div class="summary">
     <div class="scard"><div class="k">Yatırılan Tutar</div><div class="v">${fmtNum(yatirilan,2)} <small>${cur}</small></div></div>
     <div class="scard"><div class="k">Toplam Geri Dönüş Tutarı</div><div class="v">${fmtNum(toplamKupon+anapara,2)} <small>${cur}</small></div></div>
     <div class="scard win"><div class="k">Toplam Kazanç</div><div class="v">${fmtNum(kazanc,2)} <small>${cur}</small></div></div>
-    <div class="scard yield"><div class="k">Yıllık Getiri</div><div class="v">%${fmtNum(y*100,2)}</div><div class="note">${not}</div></div>
+    <div class="scard yield"><div class="k">Yıllık Getiri</div><div class="v">%${fmtNum(y*100,4)}</div><div class="note">${not}</div></div>
   </div>`;
   html += `<div class="cf-head">
     <span class="seclabel" style="margin:0;border:none;padding:0">Nakit Akış Tablosu</span>
