@@ -290,34 +290,6 @@
       </div>
     </div>
 
-    <div id="ebForm" class="hide">
-      <div class="card-box">
-      <div class="seclabel" style="margin-top:0">Hesaplama Girdileri — <span id="ebName"></span></div>
-      <div id="ebInfo" class="li-date" style="margin:-4px 0 14px"></div>
-      <div class="row">
-        <div class="field">
-          <label>Valör Tarihi</label>
-          <input type="date" id="ebValor" oninput="ebRecalc()">
-        </div>
-        <div class="field">
-          <label>Nominal (1.000 ve katları)</label>
-          <input type="text" inputmode="decimal" id="ebNominal" value="1.000" oninput="formatTutar(this);ebRecalc()">
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>Temiz Fiyat (100 üzerinden)</label>
-          <input type="text" inputmode="decimal" id="ebTemiz" oninput="ebSrc='temiz';ebRecalc()" placeholder="örn. 98,523">
-        </div>
-        <div class="field">
-          <label>Getiri (%)</label>
-          <input type="text" inputmode="decimal" id="ebGetiri" oninput="ebSrc='getiri';ebRecalc()" placeholder="örn. 5,558">
-        </div>
-      </div>
-      </div>
-      <div id="ebResult"></div>
-    </div>
-
     <div id="result"></div>
   </div>
 
@@ -360,7 +332,6 @@ function selectCur(c){
   ['TL','YP','EB'].forEach(x=>document.getElementById('pill-'+x).classList.toggle('sel', c===x));
   document.getElementById('curLabel').textContent=c;
   document.getElementById('calcForm').classList.add('hide');
-  document.getElementById('ebForm').classList.add('hide'); ebKym=null;
   document.getElementById('result').innerHTML='';
   const bugun = new Date(); bugun.setHours(0,0,0,0);
   const list = kymetler
@@ -386,13 +357,11 @@ function pickKym(id,el){
   selKym = kymetler.find(k=>k.id===id);
   document.querySelectorAll('#kymItems .list-item').forEach(x=>x.classList.remove('picked'));
   el.classList.add('picked');
-  if(selKym.type==='EUROBOND'){ ebSec(selKym); return; }
-  document.getElementById('ebForm').classList.add('hide');
   document.getElementById('selKymName').textContent = displayName(selKym);
   document.getElementById('curLabel').textContent = selKym.ccy || selKym.cur;
   document.getElementById('curLabel2').textContent = selKym.ccy || selKym.cur;
   // fiyat placeholder: YP DİBS için ~1001,25, diğerleri için ~100,250
-  document.getElementById('inFiyat').placeholder = (selKym.type==='YP_KUPON') ? 'örn. 1001,25' : 'örn. 100,250';
+  document.getElementById('inFiyat').placeholder = (selKym.type==='YP_KUPON'||selKym.type==='EUROBOND') ? 'örn. 1001,25' : 'örn. 100,250';
   // İskontolu: fiyat + getiri yan yana, tutar alt satırda; diğerleri: fiyat + tutar yan yana
   const isk = (selKym.type==='ISKONTO');
   document.getElementById('getiriField').style.display = isk ? 'block' : 'none';
@@ -405,7 +374,8 @@ function pickKym(id,el){
   document.getElementById('inTutarAlt').value='';
   // valör varsayılan: bugün
   const t = new Date(); t.setMinutes(t.getMinutes()-t.getTimezoneOffset());
-  document.getElementById('inValor').value = t.toISOString().slice(0,10);
+  // Eurobond: Bloomberg valörü (USD T+1, EUR T+2 iş günü)
+  document.getElementById('inValor').value = selKym.type==='EUROBOND' ? ebVarsayilanValor(selKym.ccy) : t.toISOString().slice(0,10);
   document.getElementById('calcForm').classList.remove('hide');
   document.getElementById('result').innerHTML='';
   // hesap formuna yumuşak kaydır ve fiyat alanına odaklan
@@ -441,7 +411,6 @@ function anaEkran(){
   document.querySelectorAll('.cur-pill').forEach(x=>x.classList.remove('sel'));
   document.getElementById('kymList').classList.add('hide');
   document.getElementById('calcForm').classList.add('hide');
-  document.getElementById('ebForm').classList.add('hide'); ebKym=null;
   document.getElementById('result').innerHTML='';
   window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -882,6 +851,7 @@ function hesapla(){
   if(!fiyat||fiyat<=0){ alert('Geçerli fiyat girin.'); return; }
   if(!tutar||tutar<=0){ alert('Geçerli tutar girin.'); return; }
 
+  if(selKym.type==='EUROBOND'){ hesaplaEb(fiyat, tutar); return; }
   // YP kuponlu: par değeri 1000, yuvarlama 1000; diğerleri (TL): par 100, yuvarlama 10
   const isYP = (selKym.type==='YP_KUPON');
   const par = isYP ? 1000 : 100;
@@ -1024,84 +994,52 @@ const EB = {
   }
 };
 
-let ebKym=null, ebSrc='temiz';
 // Valör: USD T+1, EUR T+2 iş günü (hafta sonu atlanır; tatiller için tarihi elle değiştirin)
 function ebVarsayilanValor(ccy){
   const d=new Date(); d.setHours(0,0,0,0); let n = ccy==='EUR' ? 2 : 1;
   while(n>0){ d.setDate(d.getDate()+1); if(d.getDay()!==0 && d.getDay()!==6) n--; }
   d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10);
 }
-function ebSec(k){
-  ebKym=k; ebSrc='temiz';
-  document.getElementById('calcForm').classList.add('hide');
-  document.getElementById('result').innerHTML='';
-  document.getElementById('ebName').textContent=k.name;
-  document.getElementById('ebInfo').textContent=`${k.isin} · ${k.ccy} · %${fmtNum(k.cpn,3)} kupon · ${k.freq===1?'yıllık':'6 aylık'} · ${k.dc} · Vade ${fmtDate(k.maturity)}`;
-  document.getElementById('ebValor').value=ebVarsayilanValor(k.ccy);
-  document.getElementById('ebTemiz').value=''; document.getElementById('ebGetiri').value='';
-  document.getElementById('ebResult').innerHTML='';
-  const f=document.getElementById('ebForm'); f.classList.remove('hide');
-  setTimeout(()=>{ if(ebKym!==k) return; f.scrollIntoView({behavior:'smooth',block:'center'}); document.getElementById('ebTemiz').focus({preventScroll:true}); },80);
-}
-function ebRecalc(){
-  const out=document.getElementById('ebResult');
-  if(!ebKym){ out.innerHTML=''; return; }
-  const b=ebKym, f=b.freq;
-  const valor=document.getElementById('ebValor').value;
-  if(!valor){ out.innerHTML=''; return; }
-  const an=EB.analiz(b,valor);
-  if(!an){ out.innerHTML='<div class="empty">Valör tarihi vadeden sonra.</div>'; return; }
-  const tEl=document.getElementById('ebTemiz'), gEl=document.getElementById('ebGetiri');
-  let temiz, y;
-  if(ebSrc==='getiri'){
-    const g=parseRate(gEl.value); if(!isFinite(g)){ tEl.value=''; out.innerHTML=''; return; }
-    y=g/100; temiz=EB.kirli(an,y,f)-an.ai; tEl.value=fmtNum(temiz,4).replace(/\./g,'');
-  } else {
-    temiz=parseRate(tEl.value); if(!(temiz>0)){ gEl.value=''; out.innerHTML=''; return; }
-    y=EB.getiri(an,f,temiz+an.ai); gEl.value=fmtNum(y*100,4).replace(/\./g,'');
-  }
-  const kirli=temiz+an.ai, r=EB.risk(an,f,y), esd=EB.esdeger(an,f,y);
-  const nominal=parseTutar(document.getElementById('ebNominal').value);
-  const nomOk = nominal>0 && Math.abs(nominal/1000-Math.round(nominal/1000))<1e-9;
-  const N = nominal>0 ? nominal : 0;
-  const cur=b.ccy;
-  const anaT=N*temiz/100, faizT=N*an.ai/100, topT=anaT+faizT;
-  let html='';
-  if(an.oncesi) html+=`<div class="note" style="color:var(--danger)">⚠ Valör, faiz başlangıç tarihinden (${fmtDate(b.accrual)}) önce.</div>`;
-  html+=`<div class="summary">
-    <div class="scard yield"><div class="k">Getiri (Street)</div><div class="v">%${fmtNum(y*100,6)}</div><div class="note">${f===2?'6 aylık bileşik':'yıllık bileşik'}${an.flows.length===1?' · son dönem basit faiz':''}</div></div>
-    <div class="scard"><div class="k">${f===2?'Yıllık Eşdeğer (1/Yr)':'6 Aylık Eşdeğer (2/Yr)'}</div><div class="v">%${fmtNum(esd*100,6)}</div></div>
-    <div class="scard"><div class="k">Kirli Fiyat</div><div class="v">${fmtNum(kirli,6)}</div></div>
-    <div class="scard"><div class="k">İşlemiş Faiz (${an.gun} gün)</div><div class="v">${fmtNum(an.ai,6)}</div></div>
-    <div class="scard"><div class="k">Modified Duration</div><div class="v">${fmtNum(r.mdur,3)}</div></div>
-    <div class="scard"><div class="k">DV01 (1MM nominal)</div><div class="v">${fmtNum(r.dv01,2)} <small>${cur}</small></div><div class="note">Convexity ${fmtNum(r.conv,3)}</div></div>
+// Eurobond: YP DİBS ekranıyla aynı akış — kirli fiyat 1.000 nominal için, tutar girilir, adet 1.000'in katına yuvarlanır.
+// Getiri Bloomberg YA "Street Convention" (USD 30/360 6 aylık, EUR ACT/ACT yıllık; düzensiz ilk kupon dahil).
+function hesaplaEb(fiyat, tutar){
+  const b=selKym, f=b.freq, cur=b.ccy;
+  const valorStr=document.getElementById('inValor').value;
+  if(!valorStr){ alert('Valör tarihi girin.'); return; }
+  const an=EB.analiz(b, valorStr);
+  if(!an){ alert('Valör tarihi vadeden sonra.'); return; }
+  const adet = floorTo((tutar*1000)/fiyat, 1000);
+  const yatirilan = (adet*fiyat)/1000;
+  const kirli100 = fiyat/10, temiz100 = kirli100 - an.ai;
+  const y = EB.getiri(an, f, kirli100), esd = EB.esdeger(an, f, y);
+  let rows=[], toplamKupon=0;
+  an.flows.forEach((x,i)=>{
+    const k = adet*x.kupon/100; toplamKupon += k;
+    const duz = Math.abs(x.kupon-b.cpn/f)>1e-9 ? ' düzensiz' : '';
+    rows.push({lbl:`Kupon Ödemesi #${i+1} (%${Number(x.kupon).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:4})}${duz})`, date:fmtDate(EB.iso(x.d)), val:k});
+  });
+  const anapara = adet, kazanc = (toplamKupon+anapara) - yatirilan;
+  const not = `${f===2?'Yıllık eşdeğer':'6 aylık eşdeğer'} %${fmtNum(esd*100,2)} · temiz ${fmtNum(temiz100,3)} · işlemiş faiz ${fmtNum(an.ai*10,2)} (${an.gun} gün)`;
+  let html = `<div class="seclabel">Sonuç — ${displayName(b)}</div>`;
+  html += `<div class="summary">
+    <div class="scard"><div class="k">Yatırılan Tutar</div><div class="v">${fmtNum(yatirilan,2)} <small>${cur}</small></div></div>
+    <div class="scard"><div class="k">Toplam Geri Dönüş Tutarı</div><div class="v">${fmtNum(toplamKupon+anapara,2)} <small>${cur}</small></div></div>
+    <div class="scard win"><div class="k">Toplam Kazanç</div><div class="v">${fmtNum(kazanc,2)} <small>${cur}</small></div></div>
+    <div class="scard yield"><div class="k">Yıllık Getiri</div><div class="v">%${fmtNum(y*100,2)}</div><div class="note">${not}</div></div>
   </div>`;
-  html+=`<div class="seclabel">Tutar — ${fmtNum(N,0)} Nominal</div>`;
-  if(!nomOk) html+=`<div class="note" style="color:var(--danger);margin-bottom:8px">⚠ Nominal 1.000 ve katları olmalı.</div>`;
-  html+=`<div class="summary">
-    <div class="scard"><div class="k">Anapara (Temiz)</div><div class="v">${fmtNum(anaT,2)} <small>${cur}</small></div></div>
-    <div class="scard"><div class="k">İşlemiş Faiz</div><div class="v">${fmtNum(faizT,2)} <small>${cur}</small></div></div>
-    <div class="scard win"><div class="k">Toplam Ödenecek</div><div class="v">${fmtNum(topT,2)} <small>${cur}</small></div></div>
+  html += `<div class="cf-head">
+    <span class="seclabel" style="margin:0;border:none;padding:0">Nakit Akış Tablosu</span>
+    <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this)">Kopyala</button>
   </div>`;
-  // Nakit akış tablosu (nominal bazında)
-  let toplamKupon=0, rows='';
-  an.flows.forEach((x,i)=>{ const k=N*x.kupon/100; toplamKupon+=k;
-    const duz = Math.abs(x.kupon-b.cpn/f)>1e-9 ? ' — düzensiz' : '';
-    rows+=`<tr><td>Kupon Ödemesi #${i+1} (%${fmtNum(x.kupon,4)}${duz})</td><td>${fmtDate(EB.iso(x.d))}</td><td class="num">${fmtNum(k,2)}</td></tr>`; });
-  const ad=b.name+' ('+b.isin+')';
-  html+=`<div class="cf-head"><span class="seclabel" style="margin:0;border:none;padding:0">Nakit Akış Tablosu</span>
-    <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this,'ebCfTable')">Kopyala</button></div>`;
-  html+=`<table id="ebCfTable"><thead><tr><th>${ad}</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
-  html+=`<tr class="invest"><td>Ödenecek Tutar (Kirli)</td><td>${fmtDate(valor)}</td><td class="num">${fmtNum(topT,2)}</td></tr>`;
-  html+=rows;
-  html+=`<tr><td>Anapara Dönüşü</td><td>${fmtDate(b.maturity)}</td><td class="num">${fmtNum(N,2)}</td></tr>`;
-  html+=`<tr class="subtotal"><td>Toplam Geri Dönüş Tutarı</td><td>—</td><td class="num">${fmtNum(toplamKupon+N,2)}</td></tr>`;
-  html+=`<tr class="total"><td>Toplam Kazanç</td><td>—</td><td class="num">${fmtNum(toplamKupon+N-topT,2)}</td></tr>`;
-  html+=`</tbody></table>`;
-  html+=`<div class="note">Kupon tarihleri takvim tarihidir; tatile denk gelen ödeme bir sonraki iş günü yapılır. Getiri Bloomberg YA "Street Convention" ile aynı yöntemle hesaplanır.</div>`;
-  out.innerHTML=html;
+  html += `<table id="cfTable"><thead><tr><th>${b.name} (${b.isin})</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
+  html += `<tr class="invest"><td>Yatırılan Tutar</td><td>${fmtDate(valorStr)}</td><td class="num">${fmtNum(yatirilan,2)}</td></tr>`;
+  rows.forEach(r=>{ html += `<tr><td>${r.lbl}</td><td>${r.date}</td><td class="num">${fmtNum(r.val,2)}</td></tr>`; });
+  html += `<tr><td>Anapara Dönüşü</td><td>${fmtDate(b.maturity)}</td><td class="num">${fmtNum(anapara,2)}</td></tr>`;
+  html += `<tr class="subtotal"><td>Toplam Geri Dönüş Tutarı</td><td>—</td><td class="num">${fmtNum(toplamKupon+anapara,2)}</td></tr>`;
+  html += `<tr class="total"><td>Toplam Kazanç</td><td>—</td><td class="num">${fmtNum(kazanc,2)}</td></tr>`;
+  html += `</tbody></table>`;
+  document.getElementById('result').innerHTML = html;
 }
-
 /* ---------- yardımcılar ---------- */
 function copyCashflow(btn, tableId){
   // tableId: tek tablo id'si, ya da '.' ile başlayan sınıf seçicisi (birden çok tablo alt alta)
