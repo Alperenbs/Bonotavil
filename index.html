@@ -597,8 +597,6 @@ function bxtFindKym(){
   bxtKym = kymetler.find(k=> (k.isin||'').toUpperCase()===q || (k.bank||'')===q)
         || kymetler.find(k=> (k.isin||'').toUpperCase().includes(q));
   const eb = !!bxtKym && bxtKym.type==='EUROBOND';
-  // Eurobond'da kirli fiyat da girilebilir (banka fiyat listesi kirli fiyat verir); DİBS'te salt okunur
-  const elKir=document.getElementById('bxtKirli'); elKir.readOnly=!eb; elKir.style.background = eb ? '' : 'var(--bg2)';
   if(bxtKym){
     const tname = eb ? `Eurobond · ${bxtKym.name} · %${fmtNum(bxtKym.cpn,3)} ${bxtKym.freq===1?'yıllık':'6 aylık'} · ${bxtKym.dc}`
       : bxtKym.type==='ISKONTO'?'İskontolu':(bxtKym.cur==='TL'?'TL Sabit Kuponlu':'YP Sabit Kuponlu');
