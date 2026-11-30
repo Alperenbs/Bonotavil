@@ -157,7 +157,7 @@
 <div class="wrap">
   <header style="justify-content:space-between">
     <div>
-      <h1>Bono/Tahvil Getiri Hesaplama</h1>
+      <h1 onclick="anaEkran()" style="cursor:pointer" title="Ana ekrana dön">Bono/Tahvil Getiri Hesaplama</h1>
     </div>
     <div class="hdr-btns">
       <button class="btn hdr-btn" id="bxtBtn" onclick="toggleBxt()"><b>Fiyat / Getiri</b><small>Ekranı</small></button>
@@ -281,6 +281,9 @@
       </div>
       <div class="cur-pill yp" id="pill-YP" onclick="selectCur('YP')">
         <div class="big">YP DİBS</div><div class="lbl">Döviz Cinsi Devlet İç Borçlanma Senetleri</div>
+      </div>
+      <div class="cur-pill" id="pill-EB" onclick="toggleEb()">
+        <div class="big">EUROBOND</div><div class="lbl">Hazine Dış Borçlanma Tahvilleri (USD / EUR)</div>
       </div>
     </div>
 
@@ -412,7 +415,9 @@ function pickKym(id,el){
   document.getElementById('result').innerHTML='';
   // hesap formuna yumuşak kaydır ve fiyat alanına odaklan
   const form = document.getElementById('calcForm');
+  const secilen = selKym;
   setTimeout(()=>{
+    if(selKym!==secilen) return;   // bu arada ana ekrana dönüldüyse
     form.scrollIntoView({behavior:'smooth', block:'center'});
     const focusId = (selKym.type==='ISKONTO') ? 'inGetiri' : 'inFiyat';
     document.getElementById(focusId).focus({preventScroll:true});
@@ -432,6 +437,17 @@ function closeOverlayPanels(){
     if(p){ p.style.display='none'; p.classList.remove('active'); }
     document.getElementById(bid)?.classList.remove('on');
   });
+}
+// Başlığa tıklayınca: açık ekranları kapat, seçimleri sıfırla, en üste çık
+function anaEkran(){
+  closeOverlayPanels(); backToHesap();
+  document.getElementById('panel-tanim')?.classList.remove('active');
+  selCur=null; selKym=null;
+  document.querySelectorAll('.cur-pill').forEach(x=>x.classList.remove('sel'));
+  document.getElementById('kymList').classList.add('hide');
+  document.getElementById('calcForm').classList.add('hide');
+  document.getElementById('result').innerHTML='';
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 function backToHesap(){
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
