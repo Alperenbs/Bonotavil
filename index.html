@@ -221,7 +221,6 @@
         </div>
       </div>
       <div id="bxtInfo" class="li-date" style="display:none;margin-bottom:14px"></div>
-      <div id="bxtDibs">
       <div class="row">
         <div class="field">
           <label>Temiz Fiyat</label>
@@ -248,38 +247,6 @@
           <input type="text" id="bxtAccrued" readonly placeholder="—" style="background:var(--bg2)">
         </div>
         <div class="field"></div>
-      </div>
-      </div>
-      <!-- Eurobond: Bloomberg YA gibi, 100 üzerinden -->
-      <div id="bxtEb" style="display:none">
-        <div class="row">
-          <div class="field"><label>Temiz Fiyat (100 üzerinden)</label>
-            <input type="text" inputmode="decimal" id="bxtEbTemiz" oninput="ebBxt('temiz')" placeholder="—"></div>
-          <div class="field"><label>Getiri — Street Convention (%)</label>
-            <input type="text" inputmode="decimal" id="bxtEbGetiri" oninput="ebBxt('getiri')" placeholder="—"></div>
-        </div>
-        <div class="row">
-          <div class="field"><label>Kirli Fiyat</label><input type="text" id="bxtEbKirli" readonly placeholder="—" style="background:var(--bg2)"></div>
-          <div class="field"><label id="bxtEbEsdLbl">Eşdeğer Getiri (%)</label><input type="text" id="bxtEbEsd" readonly placeholder="—" style="background:var(--bg2)"></div>
-        </div>
-        <div class="row">
-          <div class="field"><label id="bxtEbAccLbl">İşlemiş Faiz (Accrued)</label><input type="text" id="bxtEbAcc" readonly placeholder="—" style="background:var(--bg2)"></div>
-          <div class="field"><label>Modified Duration</label><input type="text" id="bxtEbMdur" readonly placeholder="—" style="background:var(--bg2)"></div>
-        </div>
-        <div class="row">
-          <div class="field"><label>DV01 (1MM nominal)</label><input type="text" id="bxtEbDv01" readonly placeholder="—" style="background:var(--bg2)"></div>
-          <div class="field"><label>Convexity</label><input type="text" id="bxtEbConv" readonly placeholder="—" style="background:var(--bg2)"></div>
-        </div>
-        <div class="seclabel">Invoice</div>
-        <div class="row">
-          <div class="field"><label>Nominal (Face)</label>
-            <input type="text" inputmode="decimal" id="bxtEbFace" value="1.000.000" oninput="formatTutar(this);ebBxt('face')"></div>
-          <div class="field"><label>Anapara (Principal)</label><input type="text" id="bxtEbPrin" readonly placeholder="—" style="background:var(--bg2)"></div>
-        </div>
-        <div class="row">
-          <div class="field"><label id="bxtEbAccTLbl">İşlemiş Faiz (Accrued)</label><input type="text" id="bxtEbAccT" readonly placeholder="—" style="background:var(--bg2)"></div>
-          <div class="field"><label>Toplam (Total)</label><input type="text" id="bxtEbTop" readonly placeholder="—" style="background:var(--bg2)"></div>
-        </div>
       </div>
     </div>
   </div>
@@ -625,21 +592,16 @@ document.addEventListener('click', (e)=>{
 function bxtFindKym(){
   const q = document.getElementById('bxtKod').value.trim().toUpperCase();
   const info = document.getElementById('bxtInfo');
-  const onceki = bxtKym;
   bxtKym = null;
   if(!q){ info.style.display='none'; bxtClear(); return; }
   bxtKym = kymetler.find(k=> (k.isin||'').toUpperCase()===q || (k.bank||'')===q)
         || kymetler.find(k=> (k.isin||'').toUpperCase().includes(q));
   const eb = !!bxtKym && bxtKym.type==='EUROBOND';
-  document.getElementById('bxtDibs').style.display = eb?'none':'block';
-  document.getElementById('bxtEb').style.display = eb?'block':'none';
   if(bxtKym){
     const tname = eb ? `Eurobond · ${bxtKym.name} · %${fmtNum(bxtKym.cpn,3)} ${bxtKym.freq===1?'yıllık':'6 aylık'} · ${bxtKym.dc}`
       : bxtKym.type==='ISKONTO'?'İskontolu':(bxtKym.cur==='TL'?'TL Sabit Kuponlu':'YP Sabit Kuponlu');
     info.style.display='block';
     info.textContent = `${bxtKym.bank?bxtKym.bank+'-':''}${bxtKym.isin}${bxtKym.ccy?' ('+bxtKym.ccy+')':''} · ${tname} · İtfa ${fmtDate(bxtKym.maturity)}`;
-    // Eurobond seçilince valör Bloomberg gibi: USD T+1, EUR T+2 iş günü
-    if(eb && onceki!==bxtKym) document.getElementById('bxtValor').value = ebVarsayilanValor(bxtKym.ccy);
     bxtRecalc('kod');
   } else {
     info.style.display='block'; info.textContent='Kıymet bulunamadı.';
@@ -647,7 +609,7 @@ function bxtFindKym(){
   }
 }
 function bxtClear(){
-  ['bxtTemiz','bxtGetiri','bxtKirli','bxtAccrued','bxtBilesik','bxtEbTemiz','bxtEbGetiri','bxtEbKirli','bxtEbEsd','bxtEbAcc','bxtEbMdur','bxtEbDv01','bxtEbConv','bxtEbPrin','bxtEbAccT','bxtEbTop'].forEach(id=>document.getElementById(id).value='');
+  ['bxtTemiz','bxtGetiri','bxtKirli','bxtAccrued','bxtBilesik'].forEach(id=>document.getElementById(id).value='');
 }
 // BXT valör → gün ve accrued hesapları
 function bxtValorDate(){
@@ -714,39 +676,37 @@ function bxtKirliFromGetiri(getiri){
   const firstFrac=flows[0].g/182;
   return flows.reduce((s,f,idx)=>s+f.t/Math.pow(1+i,firstFrac+idx),0);
 }
-// Eurobond — Fiyat/Getiri ekranı (Bloomberg YA gibi, 100 üzerinden temiz fiyat)
+// Eurobond — Fiyat/Getiri ekranı, DİBS'le aynı alanlar (100 üzerinden).
+// Basit / bileşik eşlemesi (DİBS mantığı: basit = 6 aylık nominal, bileşik = yıllık efektif):
+//   USD (6 aylık kupon): basit = Bloomberg Street, bileşik = Equiv 1/Yr
+//   EUR (yıllık kupon):  basit = Equiv 2/Yr,       bileşik = Bloomberg Street
 let ebBxtSrc='temiz';
+function ebEsdegerTers(an,f,e){
+  if(an.flows.length===1){ const t=an.flows[0].t;
+    return f===2 ? (Math.pow(1+e, t/f)-1)*f/t : (Math.pow(1+e/2, 2*t)-1)/t; }
+  return f===2 ? 2*(Math.sqrt(1+e)-1) : Math.pow(1+e/2,2)-1;
+}
 function ebBxt(src){
   const b=bxtKym; if(!b || b.type!=='EUROBOND') return;
-  if(src==='temiz'||src==='getiri') ebBxtSrc=src;
-  const f=b.freq, cur=b.ccy, $=id=>document.getElementById(id);
+  if(src==='temiz'||src==='getiri'||src==='bilesik') ebBxtSrc=src;
+  const f=b.freq, $=id=>document.getElementById(id);
+  const elT=$('bxtTemiz'), elK=$('bxtKirli'), elG=$('bxtGetiri'), elB=$('bxtBilesik'), elA=$('bxtAccrued');
   const valor=$('bxtValor').value;
-  const temizlik=()=>['bxtEbKirli','bxtEbEsd','bxtEbAcc','bxtEbMdur','bxtEbDv01','bxtEbConv','bxtEbPrin','bxtEbAccT','bxtEbTop'].forEach(id=>$(id).value='');
   const an = valor ? EB.analiz(b, valor) : null;
-  if(!an){ temizlik(); return; }
-  $('bxtEbAccLbl').textContent = `İşlemiş Faiz (${an.gun} gün)`;
-  $('bxtEbAccTLbl').textContent = `İşlemiş Faiz (${an.gun} gün)`;
-  $('bxtEbEsdLbl').textContent = f===2 ? 'Yıllık Eşdeğer — Equiv 1/Yr (%)' : '6 Aylık Eşdeğer — Equiv 2/Yr (%)';
-  let temiz, y;
-  if(ebBxtSrc==='getiri'){
-    const g=parseRate($('bxtEbGetiri').value); if(!isFinite(g)){ $('bxtEbTemiz').value=''; temizlik(); return; }
-    y=g/100; temiz=EB.kirli(an,y,f)-an.ai;
-    $('bxtEbTemiz').value=bxtFmt(temiz,4);
-  } else {
-    temiz=parseRate($('bxtEbTemiz').value); if(!(temiz>0)){ $('bxtEbGetiri').value=''; temizlik(); return; }
-    y=EB.getiri(an,f,temiz+an.ai); $('bxtEbGetiri').value=bxtFmt(y*100,6);
-  }
-  const r=EB.risk(an,f,y), N=parseTutar($('bxtEbFace').value)||0;
-  $('bxtEbKirli').value=bxtFmt(temiz+an.ai,6);
-  $('bxtEbEsd').value=bxtFmt(EB.esdeger(an,f,y)*100,6);
-  $('bxtEbAcc').value=bxtFmt(an.ai,6);
-  $('bxtEbMdur').value=bxtFmt(r.mdur,3);
-  $('bxtEbDv01').value=bxtFmt(r.dv01, r.dv01>=100?0:2)+' '+cur;   // Bloomberg: 100 üstü tam sayı
-  $('bxtEbConv').value=bxtFmt(r.conv,3);
-  const prin=Math.round(N*temiz)/100, acc=Math.round(N*an.ai)/100;
-  $('bxtEbPrin').value=bxtFmt(prin,2)+' '+cur;
-  $('bxtEbAccT').value=bxtFmt(acc,2)+' '+cur;
-  $('bxtEbTop').value=bxtFmt(prin+acc,2)+' '+cur;
+  if(!an){ elK.value=''; elA.value=''; return; }
+  elA.value = bxtFmt(an.ai,4);
+  let y=null;
+  if(ebBxtSrc==='temiz'){ const t=parseRate(elT.value); if(t>0) y=EB.getiri(an,f,t+an.ai); }
+  else { const el = ebBxtSrc==='getiri'?elG:elB; const v=parseRate(el.value);
+    if(isFinite(v)){ const v1=v/100; const basitIsStreet=(f===2), istenen=ebBxtSrc==='getiri';
+      y = (istenen===basitIsStreet) ? v1 : ebEsdegerTers(an,f,v1); } }
+  if(y==null || !isFinite(y)){ ['bxtTemiz','bxtKirli','bxtGetiri','bxtBilesik'].filter(id=>!(ebBxtSrc==='temiz'&&id==='bxtTemiz')&&!(ebBxtSrc==='getiri'&&id==='bxtGetiri')&&!(ebBxtSrc==='bilesik'&&id==='bxtBilesik')).forEach(id=>$(id).value=''); return; }
+  const esd=EB.esdeger(an,f,y), basit = f===2 ? y : esd, bilesik = f===2 ? esd : y;
+  const temiz = ebBxtSrc==='temiz' ? parseRate(elT.value) : EB.kirli(an,y,f)-an.ai;
+  if(ebBxtSrc!=='temiz') elT.value = bxtFmt(temiz,4);
+  elK.value = bxtFmt(temiz+an.ai,4);
+  if(ebBxtSrc!=='getiri') elG.value = bxtFmt(basit*100,4);
+  if(ebBxtSrc!=='bilesik') elB.value = bxtFmt(bilesik*100,4);
 }
 const bxtFmt=(n,d)=> Number(n).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
 // Ana senkron: hangi alan değiştiyse ona göre diğerlerini hesapla
