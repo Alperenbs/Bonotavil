@@ -1276,7 +1276,7 @@ function ebBxt(src){
   const valor=$('bxtValor').value;
   const an = valor ? EB.analiz(b, valor) : null;
   if(!an){ elK.value=''; elA.value=''; return; }
-  elA.value = bxtFmt(an.ai,4);
+  elA.value = bxtFmt(an.ai,3);
   let y=null;
   if(ebBxtSrc==='temiz'){ const t=parseRate(elT.value); if(t>0) y=EB.getiri(an,f,t+an.ai); }
   else { const el = ebBxtSrc==='getiri'?elG:elB; const v=parseRate(el.value);
@@ -1285,8 +1285,8 @@ function ebBxt(src){
   if(y==null || !isFinite(y)){ ['bxtTemiz','bxtKirli','bxtGetiri','bxtBilesik'].filter(id=>!(ebBxtSrc==='temiz'&&id==='bxtTemiz')&&!(ebBxtSrc==='getiri'&&id==='bxtGetiri')&&!(ebBxtSrc==='bilesik'&&id==='bxtBilesik')).forEach(id=>$(id).value=''); return; }
   const esd=EB.esdeger(an,f,y), basit = f===2 ? y : esd, bilesik = f===2 ? esd : y;
   const temiz = ebBxtSrc==='temiz' ? parseRate(elT.value) : EB.kirli(an,y,f)-an.ai;
-  if(ebBxtSrc!=='temiz') elT.value = bxtFmt(temiz,4);
-  elK.value = bxtFmt(temiz+an.ai,4);
+  if(ebBxtSrc!=='temiz') elT.value = bxtFmt(temiz,3);
+  elK.value = bxtFmt(temiz+an.ai,3);
   if(ebBxtSrc!=='getiri') elG.value = bxtFmt(basit*100,4);
   if(ebBxtSrc!=='bilesik') elB.value = bxtFmt(bilesik*100,4);
 }
