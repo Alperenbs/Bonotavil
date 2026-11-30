@@ -128,7 +128,7 @@
   .li-date{font-size:12.5px;color:var(--purple);margin-top:4px;font-weight:700}
   .card-box{border:1px solid var(--line);background:var(--card);padding:18px;margin-bottom:18px}
   .cf-head{display:flex;align-items:center;justify-content:space-between;margin:26px 0 10px}
-  #bxtBtn.on,#ypcfBtn.on,#tlcfBtn.on,#ebBtn.on{background:var(--gold)}
+  #bxtBtn.on,#ypcfBtn.on,#tlcfBtn.on,#ebcfBtn.on{background:var(--gold)}
   .badge.eb{color:#7a3e9d}
   .hdr-btns{display:flex;gap:8px;flex-wrap:wrap}
   .hdr-btn{display:flex;flex-direction:column;align-items:center;line-height:1.25;padding:7px 14px}
@@ -163,6 +163,7 @@
       <button class="btn hdr-btn" id="bxtBtn" onclick="toggleBxt()"><b>Fiyat / Getiri</b><small>Ekranı</small></button>
       <button class="btn hdr-btn" id="tlcfBtn" onclick="toggleTlCf()"><b>TL DİBS</b><small>Nakit Akış</small></button>
       <button class="btn hdr-btn" id="ypcfBtn" onclick="toggleYpCf()"><b>YP DİBS</b><small>Nakit Akış</small></button>
+      <button class="btn hdr-btn" id="ebcfBtn" onclick="toggleCf('eb')"><b>EUROBOND</b><small>Nakit Akış</small></button>
     </div>
   </header>
 
@@ -187,6 +188,16 @@
     </div>
     <div class="li-sub" id="ypcfInfo" style="margin-bottom:10px"></div>
     <div id="ypcfWrap" style="overflow-x:auto"></div>
+  </div>
+
+  <!-- ============ EUROBOND NAKİT AKIŞ EKRANI ============ -->
+  <div id="panel-ebcf" class="panel" style="display:none">
+    <div class="cf-head" style="margin-top:0">
+      <span class="seclabel" style="margin:0;border:none;padding:0">Eurobond Nakit Akış — 1.000 Nominal</span>
+      <button class="btn" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this,'.ebcf-t')">Tümünü Kopyala</button>
+    </div>
+    <div class="li-sub" id="ebcfInfo" style="margin-bottom:10px"></div>
+    <div id="ebcfWrap" style="overflow-x:auto"></div>
   </div>
 
   <!-- ============ BXT EKRANI ============ -->
@@ -324,7 +335,7 @@ async function loadSharedData(){
 function refreshViews(){
   if(typeof renderDefs==='function') renderDefs();
   if(typeof selCur!=='undefined' && selCur) selectCur(selCur);
-  ['yp','tl'].forEach(kd=>{ const p=document.getElementById('panel-'+kd+'cf'); if(p && p.style.display!=='none') renderCf(kd); });
+  ['yp','tl','eb'].forEach(kd=>{ const p=document.getElementById('panel-'+kd+'cf'); if(p && p.style.display!=='none') renderCf(kd); });
 }
 
 
@@ -350,13 +361,27 @@ function selectCur(c){
     const tname = eb?'Eurobond':(k.type==='ISKONTO'?'İskontolu':(k.cur==='TL'?'TL Sabit Kuponlu':'YP Sabit Kuponlu'));
     const ara = [k.bank||'', k.isin||'', k.name||''].join(' ').toUpperCase();
     return `<div class="list-item" data-ara="${ara}" onclick="pickKym(${k.id},this)">
-      <div><div class="li-main"><span class="badge ${b}">${tname}</span> &nbsp;${k.bank?k.bank+'-':''}${k.isin||cleanName(k.name)}${k.ccy?' ('+k.ccy+')':''} · ${fmtDate(k.maturity)}</div>
-      ${eb?`<div class="li-sub">${k.name} · %${fmtNum(k.cpn,3)} kupon · ${k.freq===1?'yıllık':'6 aylık'}</div>`:''}
+      <div><div class="li-main"><span class="badge ${b}">${tname}</span> &nbsp;${k.bank?k.bank+'-':''}${k.isin||cleanName(k.name)}${k.ccy?' ('+k.ccy+')':''} - ${fmtDate(k.maturity)}</div>
+      <div class="li-sub">${kymAltBilgi(k)}</div>
       <div class="li-date">İtfa Tarihi: ${fmtDate(k.maturity)}</div></div>
     </div>`;
   }).join('');
   document.getElementById('kymList').classList.remove('hide');
   document.getElementById('kymAra').value='';
+}
+// Listede gri alt satır: kupon oranı ve sıklığı / iskontolu
+function kymAltBilgi(k){
+  if(k.type==='EUROBOND') return `${k.name} · %${fmtNum(k.cpn,3)} kupon · ${k.freq===1?'yıllık':'6 aylık'}`;
+  if(k.type==='ISKONTO') return 'İskontolu (kuponsuz)';
+  const bugun=new Date(); bugun.setHours(0,0,0,0);
+  const cs=(k.coupons||[]).slice().sort((a,b)=>new Date(a.date)-new Date(b.date));
+  if(!cs.length) return '';
+  const sonraki = cs.find(c=>new Date(c.date+'T00:00:00')>bugun) || cs[cs.length-1];
+  let sik='6 aylık';
+  if(cs.length>1){ const g=(new Date(cs[cs.length-1].date)-new Date(cs[0].date))/864e5/(cs.length-1);
+    sik = g>300 ? 'yıllık' : (g<120 ? '3 aylık' : '6 aylık'); }
+  const kalan = cs.filter(c=>new Date(c.date+'T00:00:00')>bugun).length;
+  return `%${fmtNum(sonraki.rate,2)} kupon (dönemlik) · ${sik} · ${kalan} kupon kaldı`;
 }
 // Kıymet listesinde banka kodu / ISIN / ad ile süz
 function kymFiltre(){
@@ -413,7 +438,7 @@ function floorTo(n, step){ return Math.floor(n/step)*step; }
 let bxtKym = null;
 // Üst butonlarla açılan ekranları (Fiyat/Getiri, TL/YP Nakit Akış) kapat
 function closeOverlayPanels(){
-  [['panel-bxt','bxtBtn'],['panel-tlcf','tlcfBtn'],['panel-ypcf','ypcfBtn']].forEach(([pid,bid])=>{
+  [['panel-bxt','bxtBtn'],['panel-tlcf','tlcfBtn'],['panel-ypcf','ypcfBtn'],['panel-ebcf','ebcfBtn']].forEach(([pid,bid])=>{
     const p=document.getElementById(pid);
     if(p){ p.style.display='none'; p.classList.remove('active'); }
     document.getElementById(bid)?.classList.remove('on');
@@ -458,13 +483,19 @@ function renderCf(kind){
   const ADET = (kind==='tl') ? 100 : 1000;   // TL DİBS 100 adet, YP DİBS 1.000 adet
   const bugun = new Date(); bugun.setHours(0,0,0,0);
   const list = kymetler
-    .filter(k=> kind==='yp' ? k.type==='YP_KUPON' : (k.type==='TL_KUPON' || k.type==='ISKONTO'))
+    .filter(k=> kind==='eb' ? k.type==='EUROBOND' : kind==='yp' ? k.type==='YP_KUPON' : (k.type==='TL_KUPON' || k.type==='ISKONTO'))
     .filter(k=> new Date(k.maturity+'T00:00:00') > bugun)          // itfası geçenler yok
     .sort((a,b)=> new Date(a.maturity)-new Date(b.maturity));
   // Hesaplama ekranındaki nakit akış tablosunun aynısı; Yatırılan Tutar ve Toplam Kazanç yok
   let html = '';
   list.forEach((k,gi)=>{
-    const fut = (k.coupons||[])
+    let fut;
+    if(k.type==='EUROBOND'){
+      // kupon takvimi tanımdan üretilir (düzensiz ilk kupon dahil); bugünden sonraki ödemeler
+      const t=new Date(bugun); t.setMinutes(t.getMinutes()-t.getTimezoneOffset());
+      const an=EB.analiz(k, t.toISOString().slice(0,10));
+      fut = an ? an.flows.map(x=>({date:EB.iso(x.d), rate:x.kupon})) : [];
+    } else fut = (k.coupons||[])
       .filter(c=> new Date(c.date+'T00:00:00') > bugun)
       .sort((a,b)=> new Date(a.date)-new Date(b.date));
     const ad = (k.bank?k.bank+'-':'')+(k.isin||k.name);
@@ -479,7 +510,7 @@ function renderCf(kind){
     });
     const anapara = ADET;
     const tid = kind+'cf-'+gi;
-    const etiket = k.type==='ISKONTO' ? ' (İskontolu)' : (k.ccy?' ('+k.ccy+')':'');
+    const etiket = k.type==='EUROBOND' ? ' ('+k.ccy+') — '+k.name : k.type==='ISKONTO' ? ' (İskontolu)' : (k.ccy?' ('+k.ccy+')':'');
     html += `<div class="cf-head">
       <span class="seclabel" style="margin:0;border:none;padding:0">${ad}${etiket}</span>
       <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this,'${tid}')">Kopyala</button>
@@ -490,7 +521,7 @@ function renderCf(kind){
     html += `<tr class="subtotal"><td>Toplam Geri Dönüş Tutarı</td><td>—</td><td class="num">${fmtNum(toplamKupon+anapara,2)}</td></tr>`;
     html += `</tbody></table>`;
   });
-  const bos = kind==='yp' ? 'Vadesi gelmemiş YP DİBS yok.' : 'Vadesi gelmemiş TL DİBS yok.';
+  const bos = kind==='eb' ? 'Vadesi gelmemiş eurobond yok.' : kind==='yp' ? 'Vadesi gelmemiş YP DİBS yok.' : 'Vadesi gelmemiş TL DİBS yok.';
   document.getElementById(kind+'cfWrap').innerHTML = list.length ? html : '<div class="li-sub">'+bos+'</div>';
   document.getElementById(kind+'cfInfo').textContent =
     `${list.length} kıymet · ${fmtNum(ADET,0)} adet · ${fmtDate(bugun)} sonrası ödemeler · "Tümünü Kopyala" ile hepsini alt alta yapıştırabilirsiniz`;
@@ -499,7 +530,7 @@ function renderCf(kind){
 function toggleBxt(){
   const p = document.getElementById('panel-bxt');
   const isOpen = p.style.display!=='none';
-  if(!isOpen){ ['yp','tl'].forEach(kd=>{ const y=document.getElementById('panel-'+kd+'cf'); if(y){ y.style.display='none'; y.classList.remove('active'); } document.getElementById(kd+'cfBtn')?.classList.remove('on'); });
+  if(!isOpen){ ['yp','tl','eb'].forEach(kd=>{ const y=document.getElementById('panel-'+kd+'cf'); if(y){ y.style.display='none'; y.classList.remove('active'); } document.getElementById(kd+'cfBtn')?.classList.remove('on'); });
   }
   if(isOpen){
     p.style.display='none'; p.classList.remove('active');
