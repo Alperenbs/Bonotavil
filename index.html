@@ -1033,7 +1033,8 @@ const EB = {
   getiri(an,f,kirli){ let lo=-0.9, hi=5;
     for(let i=0;i<200;i++){ const m=(lo+hi)/2; (EB.kirli(an,m,f)>kirli)?lo=m:hi=m; } return (lo+hi)/2; },
   risk(an,f,y){ const h=1e-6, p0=EB.kirli(an,y,f), pu=EB.kirli(an,y+h,f), pd=EB.kirli(an,y-h,f);
-    const dp=-(pu-pd)/(2*h); return {mdur:dp/p0, dv01:dp, conv:(pu+pd-2*p0)/(h*h)/p0/100}; },
+    const H=1e-4, cu=EB.kirli(an,y+H,f), cd=EB.kirli(an,y-H,f);   // convexity için daha kararlı adım
+    const dp=-(pu-pd)/(2*h); return {mdur:dp/p0, dv01:dp, conv:(cu+cd-2*p0)/(H*H)/p0/100}; },
   // Equiv: USD'de yıllık (1/Yr), EUR'da 6 aylık (2/Yr) eşdeğer — Bloomberg YA "Equiv" satırı
   esdeger(an,f,y){
     if(an.flows.length===1){ const t=an.flows[0].t;
