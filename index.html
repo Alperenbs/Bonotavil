@@ -149,6 +149,11 @@
   #adminBar .btn{padding:8px 14px;font-size:11px}
   #adminBar.dirty{border-left-color:var(--danger)}
   #kaydetBtn.dirty{background:var(--danger)}
+  .tur-sec{display:flex;border:1px solid var(--purple);flex-wrap:wrap}
+  .tur-sec button{flex:1;min-width:120px;padding:11px 8px;background:var(--card);border:none;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+  .tur-sec button+button{border-left:1px solid var(--purple)}
+  .tur-sec button:hover{background:var(--purple-l);color:var(--accent)}
+  .tur-sec button.on{background:var(--purple);color:#fff}
   .site-footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:12px;letter-spacing:3px;font-weight:600}
   @media(max-width:600px){.row{grid-template-columns:1fr}.cur-choice{flex-direction:column}.wrap{padding:20px 14px 60px}}
 </style>
@@ -415,8 +420,7 @@ function pickKym(id,el){
   document.getElementById('inTutarAlt').value='';
   // valör varsayılan: bugün
   const t = new Date(); t.setMinutes(t.getMinutes()-t.getTimezoneOffset());
-  // Eurobond: Bloomberg valörü (USD T+1, EUR T+2 iş günü)
-  document.getElementById('inValor').value = selKym.type==='EUROBOND' ? ebVarsayilanValor(selKym.ccy) : t.toISOString().slice(0,10);
+  document.getElementById('inValor').value = t.toISOString().slice(0,10);
   document.getElementById('calcForm').classList.remove('hide');
   document.getElementById('result').innerHTML='';
   // hesap formuna yumuşak kaydır ve fiyat alanına odaklan

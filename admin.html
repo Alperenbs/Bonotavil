@@ -149,6 +149,11 @@
   #adminBar .btn{padding:8px 14px;font-size:11px}
   #adminBar.dirty{border-left-color:var(--danger)}
   #kaydetBtn.dirty{background:var(--danger)}
+  .tur-sec{display:flex;border:1px solid var(--purple);flex-wrap:wrap}
+  .tur-sec button{flex:1;min-width:120px;padding:11px 8px;background:var(--card);border:none;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+  .tur-sec button+button{border-left:1px solid var(--purple)}
+  .tur-sec button:hover{background:var(--purple-l);color:var(--accent)}
+  .tur-sec button.on{background:var(--purple);color:#fff}
   .site-footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:12px;letter-spacing:3px;font-weight:600}
   @media(max-width:600px){.row{grid-template-columns:1fr}.cur-choice{flex-direction:column}.wrap{padding:20px 14px 60px}}
 </style>
@@ -335,9 +340,17 @@
   <!-- ============ KIYMET TANIMI ============ -->
   <div id="panel-tanim" class="panel">
     <div class="seclabel" id="formTitle">Yeni Kıymet Tanımla</div>
+    <div class="field">
+      <label>Kıymet Türü</label>
+      <div class="tur-sec">
+        <button type="button" class="on" data-t="TL_KUPON" onclick="turSec('TL_KUPON')">TL Sabit Kuponlu</button>
+        <button type="button" data-t="YP_KUPON" onclick="turSec('YP_KUPON')">YP Sabit Kuponlu</button>
+        <button type="button" data-t="ISKONTO" onclick="turSec('ISKONTO')">İskontolu</button>
+        <button type="button" data-t="EUROBOND" onclick="turSec('EUROBOND')">Eurobond</button>
+      </div>
+    </div>
     <div class="row">
-      <div class="field">
-        <label>Kıymet Türü</label>
+      <div class="field" style="display:none">
         <select id="dType" onchange="onTypeChange()">
           <option value="TL_KUPON">TL Sabit Kuponlu</option>
           <option value="YP_KUPON">YP Sabit Kuponlu</option>
@@ -465,14 +478,17 @@ function showTab(t){
 }
 
 /* ---------- kıymet tanımı ---------- */
+function turSec(t){ document.getElementById('dType').value=t; onTypeChange(); }
 function onTypeChange(){
   const t = document.getElementById('dType').value;
+  document.querySelectorAll('.tur-sec button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
+  document.getElementById('dISIN').placeholder = t==='EUROBOND' ? 'US900123... / XS...' : 'TRT...';
   const eb = (t==='EUROBOND');
   document.getElementById('couponBlock').style.display = (t==='ISKONTO'||eb)?'none':'block';
   document.getElementById('ccyRow').style.display = (t==='YP_KUPON')?'grid':'none';
   document.getElementById('ebBlock').style.display = eb?'block':'none';
 
-  document.getElementById('startField').style.visibility = eb?'hidden':'visible';
+  document.getElementById('startField').style.display = eb?'none':'block';
   if(t!=='ISKONTO' && !eb && document.getElementById('couponRows').children.length===0) addCouponRow();
 }
 /* ---------- eurobond tanımı ---------- */
@@ -815,8 +831,7 @@ function pickKym(id,el){
   document.getElementById('inTutarAlt').value='';
   // valör varsayılan: bugün
   const t = new Date(); t.setMinutes(t.getMinutes()-t.getTimezoneOffset());
-  // Eurobond: Bloomberg valörü (USD T+1, EUR T+2 iş günü)
-  document.getElementById('inValor').value = selKym.type==='EUROBOND' ? ebVarsayilanValor(selKym.ccy) : t.toISOString().slice(0,10);
+  document.getElementById('inValor').value = t.toISOString().slice(0,10);
   document.getElementById('calcForm').classList.remove('hide');
   document.getElementById('result').innerHTML='';
   // hesap formuna yumuşak kaydır ve fiyat alanına odaklan
