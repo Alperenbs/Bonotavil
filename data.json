@@ -1981,5 +1981,22 @@
     "accrual": "2026-11-25",
     "firstCpn": "2027-11-25",
     "id": 1796048232242
+  },
+  {
+    "type": "EUROBOND",
+    "cur": "EB",
+    "name": "TURKEY 8.6 09/24/27",
+    "isin": "USM88269US88",
+    "bank": "",
+    "start": "",
+    "coupons": [],
+    "ccy": "USD",
+    "cpn": 8.6,
+    "freq": 2,
+    "dc": "30/360",
+    "maturity": "2027-09-24",
+    "accrual": "2022-03-24",
+    "firstCpn": "2022-09-24",
+    "id": 1796140800001
   }
 ]
