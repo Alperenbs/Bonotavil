@@ -347,11 +347,11 @@ function selectCur(c){
   else box.innerHTML = list.map(k=>{
     const eb = k.type==='EUROBOND';
     const b = eb?'eb':(k.type==='ISKONTO'?'isk':(k.cur==='TL'?'tl':'yp'));
-    const tname = eb?('Eurobond '+k.ccy):(k.type==='ISKONTO'?'İskontolu':(k.cur==='TL'?'TL Sabit Kuponlu':'YP Sabit Kuponlu'));
+    const tname = eb?'Eurobond':(k.type==='ISKONTO'?'İskontolu':(k.cur==='TL'?'TL Sabit Kuponlu':'YP Sabit Kuponlu'));
     const ara = [k.bank||'', k.isin||'', k.name||''].join(' ').toUpperCase();
     return `<div class="list-item" data-ara="${ara}" onclick="pickKym(${k.id},this)">
-      <div><div class="li-main"><span class="badge ${b}">${tname}</span> &nbsp;${(k.bank?k.bank+'-':'')+(eb?k.name:displayName(k))}</div>
-      ${eb?`<div class="li-sub">${k.isin} · %${fmtNum(k.cpn,3)} kupon · ${k.freq===1?'yıllık':'6 aylık'}</div>`:''}
+      <div><div class="li-main"><span class="badge ${b}">${tname}</span> &nbsp;${k.bank?k.bank+'-':''}${k.isin||cleanName(k.name)}${k.ccy?' ('+k.ccy+')':''} · ${fmtDate(k.maturity)}</div>
+      ${eb?`<div class="li-sub">${k.name} · %${fmtNum(k.cpn,3)} kupon · ${k.freq===1?'yıllık':'6 aylık'}</div>`:''}
       <div class="li-date">İtfa Tarihi: ${fmtDate(k.maturity)}</div></div>
     </div>`;
   }).join('');
