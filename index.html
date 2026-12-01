@@ -535,7 +535,7 @@ function renderCf(kind){
       <span class="seclabel" style="margin:0;border:none;padding:0">${ad}${etiket}</span>
       <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this,'${tid}')">Kopyala</button>
     </div>`;
-    html += `<table id="${tid}" class="${kind}cf-t"><thead><tr><th>${k.type==='EUROBOND' ? k.name : ad}</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
+    html += `<table id="${tid}" class="${kind}cf-t"><thead><tr><th>${ad}</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
     html += rows;
     html += `<tr><td>Anapara Dönüşü</td><td>${fmtDate(k.maturity)}</td><td class="num">${fmtNum(anapara,2)}</td></tr>`;
     html += `<tr class="subtotal"><td>Toplam Geri Dönüş Tutarı</td><td>—</td><td class="num">${fmtNum(toplamKupon+anapara,2)}</td></tr>`;
@@ -1136,7 +1136,7 @@ function hesaplaEb(fiyat, tutar){
     <span class="seclabel" style="margin:0;border:none;padding:0">Nakit Akış Tablosu</span>
     <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this)">Kopyala</button>
   </div>`;
-  html += `<table id="cfTable"><thead><tr><th>${b.name}</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
+  html += `<table id="cfTable"><thead><tr><th>${b.bank?b.bank+'-':''}${b.isin}</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
   html += `<tr class="invest"><td>Yatırılan Tutar</td><td>${fmtDate(valorStr)}</td><td class="num">${fmtNum(yatirilan,2)}</td></tr>`;
   rows.forEach(r=>{ html += `<tr><td>${r.lbl}</td><td>${r.date}</td><td class="num">${fmtNum(r.val,2)}</td></tr>`; });
   html += `<tr><td>Anapara Dönüşü</td><td>${fmtDate(b.maturity)}</td><td class="num">${fmtNum(anapara,2)}</td></tr>`;
