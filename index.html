@@ -375,7 +375,7 @@ function selectCur(c){
     return `<div class="list-item" data-ara="${ara}" onclick="pickKym(${k.id},this)">
       <div><div class="li-main"><span class="badge ${b}">${tname}</span> &nbsp;${k.bank?k.bank+'-':''}${k.isin||cleanName(k.name)}${k.ccy?' ('+k.ccy+')':''} - ${fmtDate(k.maturity)}</div>
       <div class="li-sub">${kymAltBilgi(k)}</div>
-      <div class="li-date">Vadeye Kalan Gün: ${vkg(k.maturity)}</div></div>
+      <div class="li-date">İtfa Tarihi: ${fmtDate(k.maturity)} <span style="font-weight:500;color:var(--muted)">(${vkg(k.maturity)} gün kaldı)</span></div></div>
     </div>`;
   }).join('');
   document.getElementById('kymList').classList.remove('hide');
