@@ -792,6 +792,10 @@ function selectCur(c){
   document.getElementById('kymList').classList.remove('hide');
   document.getElementById('kymAra').value='';
 }
+// Başlıklarda: banka kodu-ISIN (döviz) - vade  (liste satırıyla aynı)
+function kymBaslik(k){
+  return `${k.bank?k.bank+'-':''}${k.isin||cleanName(k.name)}${k.ccy?' ('+k.ccy+')':''} - ${fmtDate(k.maturity)}`;
+}
 // Bugünden vadeye kalan takvim günü (VKG)
 function vkg(vade){
   const bugun=new Date(); bugun.setHours(0,0,0,0);
@@ -826,7 +830,7 @@ function pickKym(id,el){
   selKym = kymetler.find(k=>k.id===id);
   document.querySelectorAll('#kymItems .list-item').forEach(x=>x.classList.remove('picked'));
   el.classList.add('picked');
-  document.getElementById('selKymName').textContent = displayName(selKym);
+  document.getElementById('selKymName').textContent = kymBaslik(selKym);
   document.getElementById('curLabel').textContent = selKym.ccy || selKym.cur;
   document.getElementById('curLabel2').textContent = selKym.ccy || selKym.cur;
   // fiyat placeholder: YP DİBS için ~1001,25, diğerleri için ~100,250
@@ -1113,7 +1117,7 @@ function renderCf(kind){
       <span class="seclabel" style="margin:0;border:none;padding:0">${ad}${etiket}</span>
       <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this,'${tid}')">Kopyala</button>
     </div>`;
-    html += `<table id="${tid}" class="${kind}cf-t"><thead><tr><th>${ad}</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
+    html += `<table id="${tid}" class="${kind}cf-t"><thead><tr><th>${k.type==='EUROBOND' ? k.name : ad}</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
     html += rows;
     html += `<tr><td>Anapara Dönüşü</td><td>${fmtDate(k.maturity)}</td><td class="num">${fmtNum(anapara,2)}</td></tr>`;
     html += `<tr class="subtotal"><td>Toplam Geri Dönüş Tutarı</td><td>—</td><td class="num">${fmtNum(toplamKupon+anapara,2)}</td></tr>`;
@@ -1598,7 +1602,7 @@ function hesapla(){
     }
   }
 
-  let html = `<div class="seclabel">Sonuç — ${displayName(selKym)}</div>`;
+  let html = `<div class="seclabel">Sonuç — ${kymBaslik(selKym)}</div>`;
   html += `<div class="summary">
     <div class="scard"><div class="k">Yatırılan Tutar</div><div class="v">${fmtNum(yatirilan,2)} <small>${cur}</small></div></div>
     <div class="scard"><div class="k">Toplam Geri Dönüş Tutarı</div><div class="v">${fmtNum(toplamKupon+anapara,2)} <small>${cur}</small></div></div>
@@ -1703,7 +1707,7 @@ function hesaplaEb(fiyat, tutar){
   });
   const anapara = adet, kazanc = (toplamKupon+anapara) - yatirilan;
   const not = `${f===2?'Yıllık eşdeğer':'6 aylık eşdeğer'} %${fmtNum(esd*100,4)} · temiz ${fmtNum(temiz100,3)} · işlemiş faiz ${fmtNum(an.ai*10,2)} (${an.gun} gün)`;
-  let html = `<div class="seclabel">Sonuç — ${displayName(b)}</div>`;
+  let html = `<div class="seclabel">Sonuç — ${kymBaslik(b)}</div>`;
   html += `<div class="summary">
     <div class="scard"><div class="k">Yatırılan Tutar</div><div class="v">${fmtNum(yatirilan,2)} <small>${cur}</small></div></div>
     <div class="scard"><div class="k">Toplam Geri Dönüş Tutarı</div><div class="v">${fmtNum(toplamKupon+anapara,2)} <small>${cur}</small></div></div>
@@ -1714,7 +1718,7 @@ function hesaplaEb(fiyat, tutar){
     <span class="seclabel" style="margin:0;border:none;padding:0">Nakit Akış Tablosu</span>
     <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this)">Kopyala</button>
   </div>`;
-  html += `<table id="cfTable"><thead><tr><th>${b.bank?b.bank+'-':''}${b.name} (${b.isin})</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
+  html += `<table id="cfTable"><thead><tr><th>${b.name}</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
   html += `<tr class="invest"><td>Yatırılan Tutar</td><td>${fmtDate(valorStr)}</td><td class="num">${fmtNum(yatirilan,2)}</td></tr>`;
   rows.forEach(r=>{ html += `<tr><td>${r.lbl}</td><td>${r.date}</td><td class="num">${fmtNum(r.val,2)}</td></tr>`; });
   html += `<tr><td>Anapara Dönüşü</td><td>${fmtDate(b.maturity)}</td><td class="num">${fmtNum(anapara,2)}</td></tr>`;
