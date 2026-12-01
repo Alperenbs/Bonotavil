@@ -786,11 +786,16 @@ function selectCur(c){
     return `<div class="list-item" data-ara="${ara}" onclick="pickKym(${k.id},this)">
       <div><div class="li-main"><span class="badge ${b}">${tname}</span> &nbsp;${k.bank?k.bank+'-':''}${k.isin||cleanName(k.name)}${k.ccy?' ('+k.ccy+')':''} - ${fmtDate(k.maturity)}</div>
       <div class="li-sub">${kymAltBilgi(k)}</div>
-      <div class="li-date">İtfa Tarihi: ${fmtDate(k.maturity)}</div></div>
+      <div class="li-date">Vadeye Kalan Gün: ${vkg(k.maturity)}</div></div>
     </div>`;
   }).join('');
   document.getElementById('kymList').classList.remove('hide');
   document.getElementById('kymAra').value='';
+}
+// Bugünden vadeye kalan takvim günü (VKG)
+function vkg(vade){
+  const bugun=new Date(); bugun.setHours(0,0,0,0);
+  return Math.round((new Date(vade+'T00:00:00')-bugun)/864e5).toLocaleString('tr-TR');
 }
 // Listede gri alt satır: kupon oranı ve sıklığı / iskontolu
 function kymAltBilgi(k){
