@@ -135,7 +135,7 @@
   .li-date{font-size:12.5px;color:var(--purple);margin-top:4px;font-weight:700}
   .card-box{border:1px solid var(--line);background:var(--card);padding:18px;margin-bottom:18px}
   .cf-head{display:flex;align-items:center;justify-content:space-between;margin:26px 0 10px}
-  #bxtBtn.on,#ypcfBtn.on,#tlcfBtn.on,#ebcfBtn.on{background:var(--gold)}
+  #bxtBtn.on,#ypcfBtn.on,#tlcfBtn.on,#ebcfBtn.on,#sisBtn.on{background:var(--gold)}
   .badge.eb{color:#7a3e9d}
   .hdr-btns{display:flex;gap:8px;flex-wrap:wrap}
   .hdr-btn{display:flex;flex-direction:column;align-items:center;line-height:1.25;padding:7px 14px}
@@ -176,6 +176,7 @@
       <button class="btn hdr-btn" id="tlcfBtn" onclick="toggleTlCf()"><b>TL DİBS</b><small>Nakit Akış</small></button>
       <button class="btn hdr-btn" id="ypcfBtn" onclick="toggleYpCf()"><b>YP DİBS</b><small>Nakit Akış</small></button>
       <button class="btn hdr-btn" id="ebcfBtn" onclick="toggleCf('eb')"><b>EUROBOND</b><small>Nakit Akış</small></button>
+      <button class="btn hdr-btn" id="sisBtn" onclick="toggleSis()"><b>SİSTEM</b><small>Fiyatları</small></button>
     </div>
   </header>
 
@@ -224,6 +225,37 @@
     </div>
     <div class="li-sub" id="ypcfInfo" style="margin-bottom:10px"></div>
     <div id="ypcfWrap" style="overflow-x:auto"></div>
+  </div>
+
+  <!-- ============ SİSTEM FİYATLARI: YP DİBS NAKİT AKIŞ ============ -->
+  <div id="panel-sis" class="panel" style="display:none">
+    <div class="seclabel" style="margin-top:0">Sistem Fiyatları — YP DİBS Nakit Akış</div>
+    <div class="card-box">
+      <label>Fiyat listesi — Excel'de satırları seçip kopyalayın, buraya yapıştırın</label>
+      <textarea id="sisYapistir" oninput="sisOku()" spellcheck="false" wrap="off"
+        style="width:100%;min-height:110px;font-family:var(--f-num);font-size:12px;padding:10px;border:1px solid var(--line);background:#fff"
+        placeholder="Kod · Vade · ... · Fiyat sütunları · ISIN satırları"></textarea>
+      <div class="li-sub" id="sisOkunan" style="margin:6px 0 14px"></div>
+      <div class="row">
+        <div class="field"><label>Fiyat Sütunu</label>
+          <select id="sisSutun" onchange="sisOku()">
+            <option value="M">M — Gösterge satış fiyatı</option>
+            <option value="K">K</option><option value="I">I</option><option value="G">G</option>
+          </select></div>
+        <div class="field"><label>Valör Tarihi</label><input type="date" id="sisValor" oninput="sisHesapla()"></div>
+      </div>
+      <div class="row" style="margin-bottom:0">
+        <div class="field"><label>Tutar</label>
+          <input type="text" inputmode="decimal" id="sisTutar" oninput="formatTutar(this);sisHesapla()" placeholder="örn. 100.000"></div>
+        <div class="field"></div>
+      </div>
+    </div>
+    <div class="cf-head">
+      <span class="seclabel" style="margin:0;border:none;padding:0">Nakit Akış Tabloları</span>
+      <button class="btn" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this,'.siscf-t')">Tümünü Kopyala</button>
+    </div>
+    <div class="li-sub" id="sisInfo" style="margin-bottom:10px"></div>
+    <div id="sisWrap" style="overflow-x:auto"></div>
   </div>
 
   <!-- ============ EUROBOND NAKİT AKIŞ EKRANI ============ -->
@@ -1048,7 +1080,7 @@ async function adminInit(){
 let bxtKym = null;
 // Üst butonlarla açılan ekranları (Fiyat/Getiri, TL/YP Nakit Akış) kapat
 function closeOverlayPanels(){
-  [['panel-bxt','bxtBtn'],['panel-tlcf','tlcfBtn'],['panel-ypcf','ypcfBtn'],['panel-ebcf','ebcfBtn']].forEach(([pid,bid])=>{
+  [['panel-bxt','bxtBtn'],['panel-tlcf','tlcfBtn'],['panel-ypcf','ypcfBtn'],['panel-ebcf','ebcfBtn'],['panel-sis','sisBtn']].forEach(([pid,bid])=>{
     const p=document.getElementById(pid);
     if(p){ p.style.display='none'; p.classList.remove('active'); }
     document.getElementById(bid)?.classList.remove('on');
@@ -1137,10 +1169,102 @@ function renderCf(kind){
     `${list.length} kıymet · ${fmtNum(ADET,0)} adet · ${fmtDate(bugun)} sonrası ödemeler · "Tümünü Kopyala" ile hepsini alt alta yapıştırabilirsiniz`;
 }
 
+/* ============ SİSTEM FİYATLARI (Excel'den yapıştırılan fiyat listesiyle YP DİBS nakit akışları) ============ */
+const SIS_SAKLA='tahvilSistemListe';
+let sisListe=[];
+function toggleSis(){
+  const p=document.getElementById('panel-sis');
+  const isOpen = p.style.display!=='none';
+  closeOverlayPanels();
+  if(isOpen){ backToHesap(); return; }
+  document.getElementById('panel-hesap').classList.remove('active');
+  document.getElementById('panel-tanim')?.classList.remove('active');
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  p.style.display='block'; p.classList.add('active');
+  document.getElementById('sisBtn').classList.add('on');
+  const ta=document.getElementById('sisYapistir');
+  if(!ta.value){ try{ ta.value = localStorage.getItem(SIS_SAKLA) || ''; }catch(e){} }
+  if(!document.getElementById('sisValor').value){
+    const t=new Date(); t.setMinutes(t.getMinutes()-t.getTimezoneOffset());
+    document.getElementById('sisValor').value=t.toISOString().slice(0,10);
+  }
+  sisOku();
+}
+// Excel satırı: A kod · B,C,D ';' 'B' ';' · E vade · G/I/K/M fiyatlar (aralarda ';') · P açıklama · Q ISIN
+function sisOku(){
+  const metin=document.getElementById('sisYapistir').value;
+  try{ localStorage.setItem(SIS_SAKLA, metin); }catch(e){}
+  const sutun=document.getElementById('sisSutun').value;
+  const ham={G:6,I:8,K:10,M:12}[sutun], suz={G:3,I:4,K:5,M:6}[sutun];
+  const isinRe=/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
+  sisListe=[];
+  metin.split(/\r?\n/).forEach(line=>{
+    const c=line.split('\t').map(x=>x.trim());
+    const isin=c.find(x=>isinRe.test(x.toUpperCase()));
+    if(!isin) return;
+    let kod, fiyatStr;
+    if(c.length>=17 && c[16].toUpperCase()===isin.toUpperCase()){ kod=c[0]; fiyatStr=c[ham]; }   // A'dan başlayan tam satır
+    else { const f=c.filter(x=>x!=='' && x!==';'); kod=f[0]; fiyatStr=f[suz]; }                // boş / ';' hücreler atlanmış
+    const fiyat=parseTutar(fiyatStr||'');
+    sisListe.push({kod:(kod||'').replace(/\D/g,''), isin:isin.toUpperCase(), fiyat});
+  });
+  document.getElementById('sisOkunan').textContent = sisListe.length
+    ? `${sisListe.length} satır okundu (${sutun} sütunu fiyat olarak alındı).` : (metin.trim() ? 'Satırlarda ISIN bulunamadı.' : '');
+  sisHesapla();
+}
+function sisHesapla(){
+  const wrap=document.getElementById('sisWrap'), info=document.getElementById('sisInfo');
+  const tutar=parseTutar(document.getElementById('sisTutar').value);
+  const valorStr=document.getElementById('sisValor').value;
+  if(!sisListe.length){ wrap.innerHTML=''; info.textContent='Önce fiyat listesini yapıştırın.'; return; }
+  if(!valorStr){ wrap.innerHTML=''; info.textContent='Valör tarihi girin.'; return; }
+  const valor=new Date(valorStr+'T00:00:00');
+  const yp=[], tanimsiz=[], fiyatsiz=[];
+  sisListe.forEach(r=>{
+    const k=kymetler.find(x=>(x.isin||'').toUpperCase()===r.isin);
+    if(!k){ if(/^TR/.test(r.isin)) tanimsiz.push((r.kod?r.kod+'-':'')+r.isin); return; }
+    if(k.type!=='YP_KUPON') return;                                   // TL DİBS / eurobond satırları atlanır
+    if(new Date(k.maturity+'T00:00:00')<=valor) return;
+    if(!(r.fiyat>0)){ fiyatsiz.push((k.bank?k.bank+'-':'')+k.isin); return; }
+    yp.push({k, fiyat:r.fiyat});
+  });
+  yp.sort((a,b)=> new Date(a.k.maturity)-new Date(b.k.maturity));
+  let notlar=[];
+  if(tanimsiz.length) notlar.push('Tanımlı olmayan: '+tanimsiz.join(', '));
+  if(fiyatsiz.length) notlar.push('Fiyatı okunamayan: '+fiyatsiz.join(', '));
+  if(!(tutar>0)){ wrap.innerHTML=''; info.textContent=`${yp.length} YP DİBS bulundu. Tutar girin.`+(notlar.length?' · '+notlar.join(' · '):''); return; }
+  let html='';
+  yp.forEach(({k,fiyat},gi)=>{
+    const adet=floorTo((tutar*1000)/fiyat, 1000), yatirilan=(adet*fiyat)/1000, cur=k.ccy||k.cur;
+    let toplamKupon=0, rows='';
+    (k.coupons||[]).filter(c=> new Date(c.date+'T00:00:00')>valor).sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach((c,i)=>{
+      const kup=adet*(c.rate/100); toplamKupon+=kup;
+      rows+=`<tr><td>Kupon Ödemesi #${i+1} (%${Number(c.rate).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:4})})</td><td>${fmtDate(c.date)}</td><td class="num">${fmtNum(kup,2)}</td></tr>`;
+    });
+    const anapara=adet, kazanc=(toplamKupon+anapara)-yatirilan;
+    const {basitGetiri}=dibsGetiri(k, fiyat, valor, anapara, yatirilan);
+    const ad=(k.bank?k.bank+'-':'')+k.isin, tid='siscf-'+gi;
+    html+=`<div class="cf-head">
+      <span class="seclabel" style="margin:0;border:none;padding:0">${kymBaslik(k)} · Fiyat ${fmtNum(fiyat,2)}${basitGetiri!=null?' · Getiri %'+fmtNum(basitGetiri,2):''}</span>
+      <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this,'${tid}')">Kopyala</button>
+    </div>`;
+    html+=`<table id="${tid}" class="siscf-t"><thead><tr><th>${ad}</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
+    html+=`<tr class="invest"><td>Yatırılan Tutar</td><td>${fmtDate(valor)}</td><td class="num">${fmtNum(yatirilan,2)}</td></tr>`;
+    html+=rows;
+    html+=`<tr><td>Anapara Dönüşü</td><td>${fmtDate(k.maturity)}</td><td class="num">${fmtNum(anapara,2)}</td></tr>`;
+    html+=`<tr class="subtotal"><td>Toplam Geri Dönüş Tutarı</td><td>—</td><td class="num">${fmtNum(toplamKupon+anapara,2)}</td></tr>`;
+    html+=`<tr class="total"><td>Toplam Kazanç</td><td>—</td><td class="num">${fmtNum(kazanc,2)}</td></tr>`;
+    html+=`</tbody></table>`;
+  });
+  wrap.innerHTML = yp.length ? html : '<div class="li-sub">Listede tanımlı YP DİBS bulunamadı.</div>';
+  info.textContent=`${yp.length} YP DİBS · tutar ${fmtNum(tutar,2)} · valör ${fmtDate(valor)} · "Tümünü Kopyala" ile hepsini alt alta yapıştırabilirsiniz`+(notlar.length?' · '+notlar.join(' · '):'');
+}
+
 function toggleBxt(){
   const p = document.getElementById('panel-bxt');
   const isOpen = p.style.display!=='none';
-  if(!isOpen){ ['yp','tl','eb'].forEach(kd=>{ const y=document.getElementById('panel-'+kd+'cf'); if(y){ y.style.display='none'; y.classList.remove('active'); } document.getElementById(kd+'cfBtn')?.classList.remove('on'); });
+  if(!isOpen){ const sp=document.getElementById('panel-sis'); sp.style.display='none'; sp.classList.remove('active'); document.getElementById('sisBtn').classList.remove('on');
+    ['yp','tl','eb'].forEach(kd=>{ const y=document.getElementById('panel-'+kd+'cf'); if(y){ y.style.display='none'; y.classList.remove('active'); } document.getElementById(kd+'cfBtn')?.classList.remove('on'); });
   }
   if(isOpen){
     p.style.display='none'; p.classList.remove('active');
@@ -1537,6 +1661,51 @@ function parseRate(s){
   return parseFloat(String(s).replace(',','.'));
 }
 
+// DİBS yıllık getiri (hesaplama ekranı ve Sistem ekranı ortak kullanır)
+// fiyat: TL'de 100, YP'de 1.000 nominal için kirli fiyat; anapara/yatırılan iskontolu için
+function dibsGetiri(k, fiyat, valor, anapara, yatirilan){
+  const isYP = (k.type==='YP_KUPON');
+  const itfaDate = new Date(k.maturity+'T00:00:00');
+  const vadeGun = Math.round((itfaDate - valor)/86400000);
+  let basitGetiri = null, getiriNot = '';
+  if(k.type==='ISKONTO'){
+    // İskontolu: basit getiri = (anapara − yatırılan)/yatırılan × (365/vadeGün) × 100
+    if(vadeGun>0){ basitGetiri = ((anapara - yatirilan)/yatirilan)*(365/vadeGun)*100; getiriNot = `${vadeGun} gün · 365 bazlı`; }
+  } else {
+    // Kuponlu: Bloomberg yöntemi — dönemsel IRR × 2 (bond-equivalent yield)
+    // Nakit akışları nominal (100) bazında: her kupon = dönem oranı, son ödemede +100 anapara
+    const fut = (k.coupons||[]).filter(c=> new Date(c.date+'T00:00:00') > valor)
+                  .sort((a,b)=> new Date(a.date)-new Date(b.date));
+    if(fut.length){
+      const flows = fut.map(c=>({g: Math.round((new Date(c.date+'T00:00:00')-valor)/86400000), t: c.rate}));
+      flows[flows.length-1].t += 100;   // anapara (nominal 100 bazında)
+      // Fiyatı 100 bazına normalize et: YP'de fiyat 1000 bazlı girilir (örn. 1027,30 → 102,730)
+      let fiyat100 = isYP ? (fiyat/10) : fiyat;
+      // Tutarlılık: getiri daima "temiz + tam accrued" kirlisinden hesaplanır.
+      // Kullanıcı kirli girer; temizi 3 haneye yuvarla, sonra tam accrued ile geri ekle.
+      const accr100 = accruedCalc(k, valor);
+      if(accr100>0){
+        const temiz100 = Number((fiyat100 - accr100).toFixed(3));
+        fiyat100 = temiz100 + accr100;
+      }
+      if(flows.length===1 && flows[0].g<=182){
+        // Son kupon dönemi: tek ödeme kaldı ve 1 dönemden yakın → basit faiz (para piyasası)
+        basitGetiri = ((flows[0].t - fiyat100)/fiyat100)*(365/flows[0].g)*100;
+        getiriNot = `Basit faiz · ${flows[0].g} gün · 365 bazlı`;
+      } else {
+        // Bloomberg yöntemi: dönemsel IRR × 2 (bond-equivalent yield)
+        const firstFrac = flows[0].g/182; // ilk kupona kesirli dönem
+        const npv = (i)=> flows.reduce((s,f,idx)=> s + f.t/Math.pow(1+i, firstFrac+idx), 0) - fiyat100;
+        let lo=-0.99, hi=5, mid;
+        for(let it=0; it<200; it++){ mid=(lo+hi)/2; if(npv(mid)>0) lo=mid; else hi=mid; }
+        basitGetiri = mid*2*100;          // yıllıklandır
+        getiriNot = `Dönemsel %${fmtNum(mid*100,4)} × 2`;
+      }
+    }
+  }
+
+  return {basitGetiri, getiriNot};
+}
 function hesapla(){
   if(!selKym){ alert('Kıymet seçin.'); return; }
   const fiyat = parseTutar(document.getElementById('inFiyat').value);
@@ -1570,45 +1739,7 @@ function hesapla(){
   const kazanc = (toplamKupon + anapara) - yatirilan;
   const cur = selKym.ccy || selKym.cur;
 
-  // Yıllık getiri hesabı
-  const itfaDate = new Date(selKym.maturity+'T00:00:00');
-  const vadeGun = Math.round((itfaDate - valor)/86400000);
-  let basitGetiri = null, getiriNot = '';
-  if(selKym.type==='ISKONTO'){
-    // İskontolu: basit getiri = (anapara − yatırılan)/yatırılan × (365/vadeGün) × 100
-    if(vadeGun>0){ basitGetiri = ((anapara - yatirilan)/yatirilan)*(365/vadeGun)*100; getiriNot = `${vadeGun} gün · 365 bazlı`; }
-  } else {
-    // Kuponlu: Bloomberg yöntemi — dönemsel IRR × 2 (bond-equivalent yield)
-    // Nakit akışları nominal (100) bazında: her kupon = dönem oranı, son ödemede +100 anapara
-    const fut = (selKym.coupons||[]).filter(c=> new Date(c.date+'T00:00:00') > valor)
-                  .sort((a,b)=> new Date(a.date)-new Date(b.date));
-    if(fut.length){
-      const flows = fut.map(c=>({g: Math.round((new Date(c.date+'T00:00:00')-valor)/86400000), t: c.rate}));
-      flows[flows.length-1].t += 100;   // anapara (nominal 100 bazında)
-      // Fiyatı 100 bazına normalize et: YP'de fiyat 1000 bazlı girilir (örn. 1027,30 → 102,730)
-      let fiyat100 = isYP ? (fiyat/10) : fiyat;
-      // Tutarlılık: getiri daima "temiz + tam accrued" kirlisinden hesaplanır.
-      // Kullanıcı kirli girer; temizi 3 haneye yuvarla, sonra tam accrued ile geri ekle.
-      const accr100 = accruedCalc(selKym, valor);
-      if(accr100>0){
-        const temiz100 = Number((fiyat100 - accr100).toFixed(3));
-        fiyat100 = temiz100 + accr100;
-      }
-      if(flows.length===1 && flows[0].g<=182){
-        // Son kupon dönemi: tek ödeme kaldı ve 1 dönemden yakın → basit faiz (para piyasası)
-        basitGetiri = ((flows[0].t - fiyat100)/fiyat100)*(365/flows[0].g)*100;
-        getiriNot = `Basit faiz · ${flows[0].g} gün · 365 bazlı`;
-      } else {
-        // Bloomberg yöntemi: dönemsel IRR × 2 (bond-equivalent yield)
-        const firstFrac = flows[0].g/182; // ilk kupona kesirli dönem
-        const npv = (i)=> flows.reduce((s,f,idx)=> s + f.t/Math.pow(1+i, firstFrac+idx), 0) - fiyat100;
-        let lo=-0.99, hi=5, mid;
-        for(let it=0; it<200; it++){ mid=(lo+hi)/2; if(npv(mid)>0) lo=mid; else hi=mid; }
-        basitGetiri = mid*2*100;          // yıllıklandır
-        getiriNot = `Dönemsel %${fmtNum(mid*100,4)} × 2`;
-      }
-    }
-  }
+  const {basitGetiri, getiriNot} = dibsGetiri(selKym, fiyat, valor, anapara, yatirilan);
 
   let html = `<div class="seclabel">Sonuç — ${kymBaslik(selKym)}</div>`;
   html += `<div class="summary">
