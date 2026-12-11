@@ -207,7 +207,10 @@
   <div id="panel-sis" class="panel" style="display:none">
     <div class="seclabel" style="margin-top:0">Sistem Fiyatları — YP DİBS Nakit Akış</div>
     <div class="card-box">
-      <label>Fiyat listesi — Excel'de satırları seçip kopyalayın, buraya yapıştırın</label>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:6px">
+        <label style="margin:0">Fiyat listesi — Excel'de satırları seçip kopyalayın, buraya yapıştırın</label>
+        <button class="btn ghost" style="padding:6px 14px;font-size:11px" onclick="sisTemizle()">Temizle</button>
+      </div>
       <textarea id="sisYapistir" oninput="sisOku()" spellcheck="false" wrap="off"
         style="width:100%;min-height:110px;font-family:var(--f-num);font-size:12px;padding:10px;border:1px solid var(--line);background:#fff"
         placeholder="Kod · Vade · ... · Fiyat sütunları · ISIN satırları"></textarea>
@@ -608,6 +611,11 @@ function toggleSis(){
   sisOku();
 }
 // Excel satırı: A kod · B,C,D ';' 'B' ';' · E vade · G/I/K/M fiyatlar (aralarda ';') · P açıklama · Q ISIN
+function sisTemizle(){
+  document.getElementById('sisYapistir').value='';
+  sisOku();
+  document.getElementById('sisYapistir').focus();
+}
 function sisOku(){
   const metin=document.getElementById('sisYapistir').value;
   try{ localStorage.setItem(SIS_SAKLA, metin); }catch(e){}
