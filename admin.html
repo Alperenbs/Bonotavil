@@ -494,7 +494,7 @@
     <div class="card-box">
       <div class="li-sub" style="margin-bottom:12px;line-height:1.6">
         Mevduat eşleniği = Yıllık basit getiri ÷ (1 − mevduat stopajı).<br>
-        Hesaplama ekranlarındaki fiyatlama tablosunda <b>iskontolu</b> ve <b>tek kuponu kalmış TL / YP DİBS</b>'lerde gösterilir.
+        Hesaplama ekranlarındaki fiyatlama tablosunda <b>iskontolu</b> ve <b>tek kuponu kalmış TL / YP DİBS</b>'lerde gösterilir; 2 haneden sonrası atılır.<br>TL'de stopaj vadeye göre, YP DİBS'te vadeden bağımsız tek orandır.
         Vade = takas (valör) tarihinden itfa tarihine kalan gün sayısı.
       </div>
       <table class="param-tablo" style="width:auto">
@@ -506,8 +506,15 @@
               <td><input type="text" inputmode="decimal" id="pStopaj2" oninput="ayarOnizle()"></td><td class="num" id="pBolen2"></td></tr>
           <tr><td><span id="pAlt3"></span> gün ve üzeri</td>
               <td><input type="text" inputmode="decimal" id="pStopaj3" oninput="ayarOnizle()"></td><td class="num" id="pBolen3"></td></tr>
+          <tr><td><b>YP DİBS</b> (tüm vadeler)</td>
+              <td><input type="text" inputmode="decimal" id="pStopajYP" oninput="ayarOnizle()"></td><td class="num" id="pBolenYP"></td></tr>
         </tbody>
       </table>
+      <div class="seclabel" style="margin-top:22px">Fiyatlama Tablosu</div>
+      <label style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;cursor:pointer">
+        <input type="checkbox" id="pFiyatSube" style="width:18px;height:18px"> Şube sayfasında göster
+      </label>
+      <div class="li-sub" style="margin-top:6px">Kapalıyken şubeler sadece nakit akış tablosunu görür. Bu yönetici sayfasında tablo her zaman görünür.</div>
       <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
         <button class="btn" id="ayarKaydetBtn" onclick="ayarKaydet()">Parametreleri Kaydet</button>
         <button class="btn ghost" onclick="ayarVarsayilan()">Varsayılan Değerler</button>
@@ -1108,23 +1115,26 @@ function ayarFormDoldur(src){
   document.getElementById('pSinir1').value=a.mevduatSinir1Gun; document.getElementById('pSinir2').value=a.mevduatSinir2Gun;
   document.getElementById('pStopaj1').value=f(a.mevduatStopaj1); document.getElementById('pStopaj2').value=f(a.mevduatStopaj2);
   document.getElementById('pStopaj3').value=f(a.mevduatStopaj3);
+  document.getElementById('pStopajYP').value=f(a.mevduatStopajYP);
+  document.getElementById('pFiyatSube').checked = Number(a.fiyatlamaTablosuSube)===1;
   ayarOnizle();
   if(!src) document.getElementById('ayarMsg').textContent='Kaynak: '+ayarKaynagi;
 }
 function ayarFormOku(){
   const o = {mevduatSinir1Gun:_pSay('pSinir1'), mevduatStopaj1:_pSay('pStopaj1'), mevduatSinir2Gun:_pSay('pSinir2'),
-             mevduatStopaj2:_pSay('pStopaj2'), mevduatStopaj3:_pSay('pStopaj3')};
+             mevduatStopaj2:_pSay('pStopaj2'), mevduatStopaj3:_pSay('pStopaj3'),
+             mevduatStopajYP:_pSay('pStopajYP'), fiyatlamaTablosuSube: document.getElementById('pFiyatSube').checked ? 1 : 0};
   for(const k in o){ if(!isFinite(o[k])) return {hata:'Tüm alanlara sayı girin.'}; }
   if(!Number.isInteger(o.mevduatSinir1Gun) || !Number.isInteger(o.mevduatSinir2Gun) || o.mevduatSinir1Gun<1 || o.mevduatSinir2Gun<=o.mevduatSinir1Gun)
     return {hata:'Gün sınırları tam sayı olmalı ve 2. sınır 1. sınırdan büyük olmalı.'};
-  if([o.mevduatStopaj1,o.mevduatStopaj2,o.mevduatStopaj3].some(v=>v<0||v>=100)) return {hata:'Stopaj oranları 0 ile 100 arasında olmalı.'};
+  if([o.mevduatStopaj1,o.mevduatStopaj2,o.mevduatStopaj3,o.mevduatStopajYP].some(v=>v<0||v>=100)) return {hata:'Stopaj oranları 0 ile 100 arasında olmalı.'};
   return {o};
 }
 function ayarOnizle(){
   const s1=_pSay('pSinir1'), s2=_pSay('pSinir2');
   document.getElementById('pAlt2').textContent = isFinite(s1) ? s1+1 : '';
   document.getElementById('pAlt3').textContent = isFinite(s2) ? s2+1 : '';
-  [1,2,3].forEach(i=>{ const v=_pSay('pStopaj'+i); document.getElementById('pBolen'+i).textContent = isFinite(v) ? fmtNum(1-v/100,3) : ''; });
+  [1,2,3,'YP'].forEach(i=>{ const v=_pSay('pStopaj'+i); document.getElementById('pBolen'+i).textContent = isFinite(v) ? fmtNum(1-v/100,3) : ''; });
 }
 function ayarVarsayilan(){ ayarFormDoldur(AYAR_VARSAYILAN); document.getElementById('ayarMsg').textContent='Varsayılanlar yüklendi — kaydetmek için "Parametreleri Kaydet"'; }
 function ayarIndir(){
@@ -1825,7 +1835,10 @@ function dibsGetiri(k, fiyat, valor, anapara, yatirilan){
    Stopaj vadeye (valör → itfa gün sayısı) göre: ≤ sınır1 gün, ≤ sınır2 gün, daha uzun.
    Değerler admin → Parametreler sekmesinden değiştirilir; SQL'de dbo.Parametre tablosunda,
    SQL yoksa ayarlar.json dosyasında tutulur. Hiçbiri yoksa aşağıdaki varsayılanlar kullanılır. */
-const AYAR_VARSAYILAN = {mevduatSinir1Gun:182, mevduatStopaj1:17.5, mevduatSinir2Gun:365, mevduatStopaj2:15, mevduatStopaj3:10};
+const AYAR_VARSAYILAN = {mevduatSinir1Gun:182, mevduatStopaj1:17.5, mevduatSinir2Gun:365, mevduatStopaj2:15, mevduatStopaj3:10,
+                         mevduatStopajYP:25, fiyatlamaTablosuSube:1};
+// admin.html'de true, şube sayfasında (index.html) false
+const SAYFA_ADMIN = true||false;
 const AYAR_URLS = ['kiymetler.ashx?ayar=1', '../kiymetler.ashx?ayar=1', 'ayarlar.json', '../ayarlar.json'];
 let ayarlar = {...AYAR_VARSAYILAN}, ayarKaynagi = 'varsayılan değerler';
 function _ayarTemiz(o){
@@ -1846,11 +1859,13 @@ async function loadAyarlar(){
   }
   return false;
 }
-function mevduatStopaji(gun){
+function mevduatStopaji(gun, yp){
   const a = ayarlar;
+  if(yp) return a.mevduatStopajYP;   // YP mevduat stopajı vadeden bağımsız tek oran
   return gun<=a.mevduatSinir1Gun ? a.mevduatStopaj1 : (gun<=a.mevduatSinir2Gun ? a.mevduatStopaj2 : a.mevduatStopaj3);
 }
-function mevduatEslenigi(getiri, gun){ return getiri / (1 - mevduatStopaji(gun)/100); }
+// 2 haneden sonrası atılır (aşağı kesme), bankanın tablolarıyla aynı
+function mevduatEslenigi(getiri, gun, yp){ const x = getiri / (1 - mevduatStopaji(gun, yp)/100); return Math.trunc(x*100 + 1e-7)/100; }
 
 // Mail formatındaki fiyatlama tablosu (hesaplama ekranlarında nakit akış tablosunun üstünde)
 // o: {k, valor(Date), fiyat, fiyatDec, getiri, getiriDec, adet, tutar, mevduat(bool)}
@@ -1863,6 +1878,7 @@ function kymTuru(k){
   return k.type;
 }
 function fiyatlamaTablosu(o){
+  if(!fiyatlamaGoster()) return '';
   const k=o.k, valor=o.valor;
   const vadeGun = Math.round((new Date(k.maturity+'T00:00:00') - valor)/86400000);
   const para = k.type==='EUROBOND' ? k.ccy : (k.ccy || (k.cur==='YP' ? 'USD' : 'TL'));
@@ -1884,12 +1900,17 @@ function fiyatlamaTablosu(o){
     + `<td>${k.bank||'—'}</td><td>${k.isin||k.name}</td><td class="num">${fmtDate(k.maturity)}</td><td class="num">${vadeGun}</td>`
     + `<td>${para}</td><td>TC Hazine</td><td>${kymTuru(k)}</td><td class="num">${kupon}</td>`
     + `<td class="num">${fmtNum(o.fiyat,o.fiyatDec)}</td><td class="num">${getiriOk?'%'+fmtNum(o.getiri,o.getiriDec):'—'}</td>`
-    + (mevduat?`<td class="num">%${fmtNum(mevduatEslenigi(o.getiri,vadeGun),2)}</td>`:'')
+    + (mevduat?`<td class="num">%${fmtNum(mevduatEslenigi(o.getiri,vadeGun,k.type==='YP_KUPON'),2)}</td>`:'')
     + `<td class="num">${fmtNum(o.adet,0)}</td><td class="num">${fmtNum(o.tutar,2)}</td><td class="num">${fmtDate(valor)}</td>`
     + `</tr></tbody></table></div>`;
   return h;
 }
+function fiyatlamaGoster(){ return SAYFA_ADMIN || Number(ayarlar.fiyatlamaTablosuSube)===1; }
 function tabloBasligi(){
+  if(!fiyatlamaGoster()) return `<div class="cf-head">
+    <span class="seclabel" style="margin:0;border:none;padding:0">Nakit Akış Tablosu</span>
+    <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this)">Kopyala</button>
+  </div>`;
   return `<div class="cf-head">
     <span class="seclabel" style="margin:0;border:none;padding:0">Fiyatlama ve Nakit Akış Tablosu</span>
     <span style="display:flex;gap:8px">
