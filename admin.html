@@ -960,14 +960,41 @@ const ADMIN_KULLANICI = '88';
 const ADMIN_SIFRE = '88';
 let tanimYetkili = false;
 function requireAuth(){ return tanimYetkili; }
-function girisYap(){
-  const u=document.getElementById('lgU').value.trim(), s=document.getElementById('lgP').value.trim();
-  if(u===ADMIN_KULLANICI && s===ADMIN_SIFRE){
-    tanimYetkili=true; try{ sessionStorage.setItem('tahvilAdmin','1'); }catch(e){}
-    document.getElementById('loginOverlay').style.display='none';
-  } else {
-    document.getElementById('lgMsg').textContent='Hatalı giriş'; document.getElementById('lgMsg').style.color='var(--danger)';
+// Sunucu şifreliyse (kaydet.ashx web.config'teki hash'i kullanır) giriş sunucuda doğrulanır;
+// kullanıcı adı/şifre sayfada tutulmaz, her kayıtta X-Yetki başlığıyla tekrar gönderilir.
+let yetkiBasligi = null;
+try{ yetkiBasligi = sessionStorage.getItem('tahvilYetki'); }catch(e){}
+function _yetkiKodla(u, s){ return btoa(unescape(encodeURIComponent(u+':'+s))); }
+function _hdr(h){ h = h || {}; if(yetkiBasligi) h['X-Yetki'] = yetkiBasligi; return h; }
+async function girisYap(){
+  const u=document.getElementById('lgU').value.trim(), s=document.getElementById('lgP').value;
+  const msg=document.getElementById('lgMsg'); msg.style.color='var(--muted)'; msg.textContent='Kontrol ediliyor…';
+  await sunucuHazir;
+  const hata = t => { msg.textContent=t; msg.style.color='var(--danger)'; };
+  if(sunucuUrl && sunucuBilgi && sunucuBilgi.sifreli){
+    const kod = _yetkiKodla(u, s);
+    try{
+      const r = await fetch(sunucuUrl+'?giris=1', {method:'POST', credentials:'same-origin', cache:'no-store', headers:{'X-Yetki':kod}});
+      const j = await r.json().catch(()=>null);
+      if(!r.ok || !j || !j.ok){ hata((j && j.hata) || 'Hatalı giriş'); return; }
+    }catch(e){ hata('Sunucuya ulaşılamadı'); return; }
+    yetkiBasligi = kod;
+    try{ sessionStorage.setItem('tahvilYetki', kod); }catch(e){}
+  } else if(ADMIN_KULLANICI===null){
+    hata('Sunucuya ulaşılamadı (kaydet.ashx). Giriş sunucu tarafından doğrulanır.'); return;
+  } else if(!(u===ADMIN_KULLANICI && s.trim()===ADMIN_SIFRE)){
+    hata('Hatalı giriş'); return;
   }
+  tanimYetkili=true; try{ sessionStorage.setItem('tahvilAdmin','1'); }catch(e){}
+  msg.textContent='';
+  document.getElementById('loginOverlay').style.display='none';
+}
+function oturumBitti(){
+  tanimYetkili=false; yetkiBasligi=null;
+  try{ sessionStorage.removeItem('tahvilAdmin'); sessionStorage.removeItem('tahvilYetki'); }catch(e){}
+  document.getElementById('lgMsg').textContent='Oturum geçersiz — tekrar giriş yapın';
+  document.getElementById('lgMsg').style.color='var(--danger)';
+  document.getElementById('loginOverlay').style.display='flex';
 }
 
 /* ============ YÖNETİCİ: KAYDETME ============
@@ -1042,7 +1069,7 @@ function _zaman(){ const t=new Date(), p=n=>String(n).padStart(2,'0'); return `$
 // ---- Sunucuya kaydetme (kaydet.ashx; bankadaki IIS'te) ----
 // Önce veritabanına (kiymetler.ashx), o yoksa dosyaya (kaydet.ashx) kaydedilir.
 const SAVE_URLS = ['kiymetler.ashx', 'kaydet.ashx', '../kiymetler.ashx', '../kaydet.ashx'];
-let sunucuUrl = null, sunucuBilgi = null;
+let sunucuUrl = null, sunucuBilgi = null, sunucuHazir = null;
 async function sunucuyuKontrolEt(){
   if(location.protocol==='file:') return;
   for(const u of SAVE_URLS){
@@ -1055,8 +1082,9 @@ async function sunucuyuKontrolEt(){
 }
 async function sunucuyaKaydet(){
   const r = await fetch(sunucuUrl, {method:'POST', credentials:'same-origin', cache:'no-store',
-                                    headers:{'Content-Type':'application/json; charset=utf-8'}, body:listJSON()});
+                                    headers:_hdr({'Content-Type':'application/json; charset=utf-8'}), body:listJSON()});
   const j = await r.json().catch(()=>null);
+  if(r.status===401){ oturumBitti(); const e=new Error('Oturum geçersiz, tekrar giriş yapın. Değişiklikleriniz duruyor; girişten sonra tekrar Kaydet\'e basın.'); e.oturum=true; throw e; }
   if(!r.ok || !j || !j.ok) throw new Error((j && j.hata) || ('Sunucu yanıtı: HTTP '+r.status));
   return j;
 }
@@ -1076,6 +1104,7 @@ async function kaydet(){
       dirty=false; try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
       setStatus('✓ '+(sunucuBilgi&&sunucuBilgi.kaynak==='sql'?'Veritabanına':'Sunucuya')+' kaydedildi '+j.zaman+' ('+j.adet+' kıymet) — şubeler sayfayı yenileyince görür');
     }catch(e){
+      if(e.oturum){ alert(e.message); return; }
       alert('Sunucuya kaydedilemedi:\n'+e.message+'\n\nDeğişiklikleriniz kaybolmadı (taslak olarak duruyor). Liste ayrıca data.json olarak indirilecek.');
       downloadData();
     }finally{ btn.disabled=false; btn.textContent='Kaydet'; }
@@ -1153,8 +1182,9 @@ async function ayarKaydet(){
   try{
     if(!dirHandle && sunucuUrl){
       const r = await fetch(sunucuUrl+'?ayar=1', {method:'POST', credentials:'same-origin', cache:'no-store',
-                            headers:{'Content-Type':'application/json; charset=utf-8'}, body:govde});
+                            headers:_hdr({'Content-Type':'application/json; charset=utf-8'}), body:govde});
       const j = await r.json().catch(()=>null);
+      if(r.status===401){ oturumBitti(); msg.textContent='Oturum geçersiz — giriş yapıp tekrar kaydedin'; return; }
       if(!r.ok || !j || !j.ok) throw new Error((j && j.hata) || ('Sunucu yanıtı: HTTP '+r.status));
       ayarKaynagi = /kiymetler/.test(sunucuUrl) ? 'SQL veritabanı' : 'ayarlar.json';
       msg.textContent = '✓ Kaydedildi '+new Date().toLocaleTimeString('tr-TR')+' — şubeler sayfayı yenileyince görür';
@@ -1173,7 +1203,9 @@ async function ayarKaydet(){
   }finally{ btn.disabled = false; }
 }
 async function adminInit(){
+  sunucuHazir = sunucuyuKontrolEt();
   try{ if(sessionStorage.getItem('tahvilAdmin')==='1'){ tanimYetkili=true; document.getElementById('loginOverlay').style.display='none'; } }catch(e){}
+  sunucuHazir.then(()=>{ if(tanimYetkili && sunucuBilgi && sunucuBilgi.sifreli && !yetkiBasligi) oturumBitti(); });
   onTypeChange();
   const res = await loadSharedData();
   if(res){ kymetler=_clean(res.arr); veriKaynagi=res.src; }
@@ -1186,7 +1218,7 @@ async function adminInit(){
     else { try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} }
   }
   try{ const h=await idbGet('dir'); if(h){ prevDirHandle=h; const b=document.getElementById('reconBtn'); b.textContent='Önceki Klasöre Bağlan ('+h.name+')'; b.style.display='inline-block'; } }catch(e){}
-  await sunucuyuKontrolEt(); kayitModuGoster();
+  await sunucuHazir; kayitModuGoster();
   refreshViews(); setStatus();
 }
 
