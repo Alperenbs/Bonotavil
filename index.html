@@ -1208,7 +1208,7 @@ function fiyatlamaTablosu(o){
   }
   const getiriOk = o.getiri!==null && o.getiri!==undefined && isFinite(o.getiri);
   const mevduat = o.mevduat && getiriOk;
-  let h = `<div class="tbl-kaydir"><table class="hes-t fiyat-t"><thead><tr>`
+  let h = `<div class="tbl-kaydir"><table id="fiyatTable" class="hes-t fiyat-t"><thead><tr>`
     + `<th>Kıymet Kodu</th><th>ISIN Kodu</th><th>İtfa Tarihi</th><th>Vade (gün)</th><th>Para Birimi</th><th>İhraççı</th><th>Kıymet Türü</th>`
     + `<th>${kuponBaslik}</th><th>Kirli Fiyat</th><th>Getiri (Yıllık)</th>${mevduat?'<th>Mevduat Eşleniği*</th>':''}`
     + `<th>Nominal (Adet)</th><th>Tutar</th><th>Takas Tarihi</th></tr></thead><tbody><tr>`
@@ -1229,8 +1229,9 @@ function tabloBasligi(){
   return `<div class="cf-head">
     <span class="seclabel" style="margin:0;border:none;padding:0">Fiyatlama ve Nakit Akış Tablosu</span>
     <span style="display:flex;gap:8px">
-      <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this,'.hes-t')">Kopyala</button>
-      <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this)">Sadece Nakit Akış</button>
+      <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this,'fiyatTable')">Fiyatlama Kopyala</button>
+      <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this)">Nakit Akış Kopyala</button>
+      <button class="btn" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this,'.hes-t')">Hepsini Kopyala</button>
     </span>
   </div>`;
 }
@@ -1419,7 +1420,8 @@ function copyCashflow(btn, tableId){
       const hucreler = satirlar.map(tr=>tr.children[i]).filter(Boolean);
       const veri = hucreler.filter(c=>c.tagName==='TD' && c.textContent.trim()!=='—');
       const sag = veri.length>0 && veri.every(c=>sayisal(c.textContent));
-      const orta = /^Kıymet Kodu$/i.test((hucreler[0]?.textContent||'').trim());   // kıymet kodu ortada
+      // ortada: kıymet kodu; fiyatlama tablosunda vade (gün), kupon oranı, getiri (yıllık), takas tarihi
+      const orta = /^(Kıymet Kodu|Vade \(gün\)|Kupon Oranı.*|Getiri \(Yıllık\)|Takas Tarihi)$/i.test((hucreler[0]?.textContent||'').trim());
       // sütun adları (başlık hücreleri) hep ortada; veriler sayısalsa sağda, kıymet kodu ortada
       hucreler.forEach(c=>{ c.style.textAlign = (c.tagName==='TH' || orta) ? 'center' : (sag ? 'right' : 'left'); });
     }
