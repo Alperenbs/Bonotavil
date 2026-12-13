@@ -1150,7 +1150,7 @@ function dibsGetiri(k, fiyat, valor, anapara, yatirilan){
    Stopaj vadeye (valör → itfa gün sayısı) göre: ≤ sınır1 gün, ≤ sınır2 gün, daha uzun.
    Değerler admin → Parametreler sekmesinden değiştirilir; SQL'de dbo.Parametre tablosunda,
    SQL yoksa ayarlar.json dosyasında tutulur. Hiçbiri yoksa aşağıdaki varsayılanlar kullanılır. */
-const AYAR_VARSAYILAN = {mevduatSinir1Gun:182, mevduatStopaj1:17.5, mevduatSinir2Gun:365, mevduatStopaj2:15, mevduatStopaj3:10,
+const AYAR_VARSAYILAN = {mevduatSinir1Gun:180, mevduatStopaj1:17.5, mevduatSinir2Gun:365, mevduatStopaj2:15, mevduatStopaj3:10,
                          mevduatStopajYP:25, fiyatlamaTablosuSube:1};
 // admin.html'de true, şube sayfasında (index.html) false
 const SAYFA_ADMIN = false;
@@ -1420,8 +1420,8 @@ function copyCashflow(btn, tableId){
       const hucreler = satirlar.map(tr=>tr.children[i]).filter(Boolean);
       const veri = hucreler.filter(c=>c.tagName==='TD' && c.textContent.trim()!=='—');
       const sag = veri.length>0 && veri.every(c=>sayisal(c.textContent));
-      // ortada: kıymet kodu; fiyatlama tablosunda vade (gün), kupon oranı, getiri (yıllık), takas tarihi
-      const orta = /^(Kıymet Kodu|Vade \(gün\)|Kupon Oranı.*|Getiri \(Yıllık\)|Takas Tarihi)$/i.test((hucreler[0]?.textContent||'').trim());
+      // ortada: kıymet kodu; fiyatlama tablosunda vade (gün), para birimi, kupon oranı, kirli fiyat, getiri (yıllık), takas tarihi
+      const orta = /^(Kıymet Kodu|Vade \(gün\)|Para Birimi|Kupon Oranı.*|Kirli Fiyat|Getiri \(Yıllık\)|Takas Tarihi)$/i.test((hucreler[0]?.textContent||'').trim());
       // sütun adları (başlık hücreleri) hep ortada; veriler sayısalsa sağda, kıymet kodu ortada
       hucreler.forEach(c=>{ c.style.textAlign = (c.tagName==='TH' || orta) ? 'center' : (sag ? 'right' : 'left'); });
     }
