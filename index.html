@@ -1313,9 +1313,21 @@ function copyCashflow(btn, tableId){
     return t;
   }).join('\n');
   // Zengin HTML: Outlook/Word/Excel'e biçimli tablo olarak yapışır
-  const htmlTable = tables.map(table=>
-    '<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px">'
-    + table.innerHTML + '</table>').join('<br>');
+  // Mail/Word'e giden kopyada sayısal sütunlar sağa dayalı (sayfadaki CSS kopyaya taşınmadığı için satır içi stil)
+  const sayisal = t => /^(%?[−-]?[\d.,]+%?|\d{2}\.\d{2}\.\d{4}|—)$/.test(t.trim());
+  const htmlTable = tables.map(table=>{
+    const kopya = table.cloneNode(true);
+    const satirlar = [...kopya.querySelectorAll('tr')];
+    const sutunSay = Math.max(...satirlar.map(tr=>tr.children.length));
+    for(let i=0;i<sutunSay;i++){
+      const hucreler = satirlar.map(tr=>tr.children[i]).filter(Boolean);
+      const veri = hucreler.filter(c=>c.tagName==='TD' && c.textContent.trim()!=='—');
+      const sag = veri.length>0 && veri.every(c=>sayisal(c.textContent));
+      hucreler.forEach(c=>{ c.style.textAlign = sag ? 'right' : 'left'; });
+    }
+    return '<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px">'
+      + kopya.innerHTML + '</table>';
+  }).join('<br>');
   const okMsg = ()=>{ const t=btn.textContent; btn.textContent='✓ Kopyalandı'; setTimeout(()=>btn.textContent=t,1500); };
   if(navigator.clipboard && window.ClipboardItem){
     const item = new ClipboardItem({
