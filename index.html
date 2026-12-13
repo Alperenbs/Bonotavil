@@ -1327,6 +1327,11 @@ function copyCashflow(btn, tableId){
       // sütun adları (başlık hücreleri) hep ortada; veriler sayısalsa sağda, kıymet kodu ortada
       hucreler.forEach(c=>{ c.style.textAlign = (c.tagName==='TH' || orta) ? 'center' : (sag ? 'right' : 'left'); });
     }
+    // başlık satırı renkli: lacivert zemin, beyaz kalın yazı (Outlook/Word satır içi stili korur)
+    kopya.querySelectorAll('th').forEach(th=>{
+      th.style.backgroundColor='#0a2a66'; th.style.color='#ffffff'; th.style.fontWeight='bold';
+      th.setAttribute('bgcolor','#0a2a66');
+    });
     return '<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px">'
       + kopya.innerHTML + '</table>';
   }).join('<br>');
