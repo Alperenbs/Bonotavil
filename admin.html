@@ -1966,7 +1966,7 @@ function hesapla(){
   // Mevduat eşleniği: iskontolu ya da tek kuponu kalmış kuponlu DİBS
   const tekKupon = selKym.type!=='ISKONTO' && rows.length===1;
   html += tabloBasligi();
-  html += fiyatlamaTablosu({k:selKym, valor, fiyat, fiyatDec:3, getiri:basitGetiri, getiriDec:2, adet, tutar:yatirilan,
+  html += fiyatlamaTablosu({k:selKym, valor, fiyat, fiyatDec: isYP ? 2 : 3, getiri:basitGetiri, getiriDec:2, adet, tutar:yatirilan,
                             mevduat: selKym.type==='ISKONTO' || tekKupon});
   html += `<table id="cfTable" class="hes-t"><thead><tr><th>${selKym.bank?selKym.bank+'-':''}${selKym.isin||selKym.name}</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
   html += `<tr class="invest"><td>Yatırılan Tutar</td><td>${fmtDate(valor)}</td><td class="num">${fmtNum(yatirilan,2)}</td></tr>`;
@@ -2069,7 +2069,7 @@ function hesaplaEb(fiyat, tutar){
     <div class="scard yield"><div class="k">Yıllık Getiri</div><div class="v">%${fmtNum(y*100,4)}</div><div class="note">${not}</div></div>
   </div>`;
   html += tabloBasligi();
-  html += fiyatlamaTablosu({k:b, valor:new Date(valorStr+'T00:00:00'), fiyat, fiyatDec:3, getiri:y*100, getiriDec:4, adet, tutar:yatirilan, mevduat:false});
+  html += fiyatlamaTablosu({k:b, valor:new Date(valorStr+'T00:00:00'), fiyat, fiyatDec:2, getiri:y*100, getiriDec:4, adet, tutar:yatirilan, mevduat:false});
   html += `<table id="cfTable" class="hes-t"><thead><tr><th>${b.bank?b.bank+'-':''}${b.isin}</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
   html += `<tr class="invest"><td>Yatırılan Tutar</td><td>${fmtDate(valorStr)}</td><td class="num">${fmtNum(yatirilan,2)}</td></tr>`;
   rows.forEach(r=>{ html += `<tr><td>${r.lbl}</td><td>${r.date}</td><td class="num">${fmtNum(r.val,2)}</td></tr>`; });
@@ -2105,8 +2105,8 @@ function copyCashflow(btn, tableId){
       const hucreler = satirlar.map(tr=>tr.children[i]).filter(Boolean);
       const veri = hucreler.filter(c=>c.tagName==='TD' && c.textContent.trim()!=='—');
       const sag = veri.length>0 && veri.every(c=>sayisal(c.textContent));
-      // ortada: kıymet kodu; fiyatlama tablosunda vade (gün), para birimi, kupon oranı, kirli fiyat, getiri (yıllık), takas tarihi
-      const orta = /^(Kıymet Kodu|Vade \(gün\)|Para Birimi|Kupon Oranı.*|Kirli Fiyat|Getiri \(Yıllık\)|Takas Tarihi)$/i.test((hucreler[0]?.textContent||'').trim());
+      // ortada: kıymet kodu; fiyatlama tablosunda vade (gün), para birimi, kupon oranı, kirli fiyat, getiri (yıllık), mevduat eşleniği, nominal, tutar, takas tarihi
+      const orta = /^(Kıymet Kodu|Vade \(gün\)|Para Birimi|Kupon Oranı.*|Kirli Fiyat|Getiri \(Yıllık\)|Mevduat Eşleniği\*?|Nominal \(Adet\)|Tutar|Takas Tarihi)$/i.test((hucreler[0]?.textContent||'').trim());
       // sütun adları (başlık hücreleri) hep ortada; veriler sayısalsa sağda, kıymet kodu ortada
       hucreler.forEach(c=>{ c.style.textAlign = (c.tagName==='TH' || orta) ? 'center' : (sag ? 'right' : 'left'); });
     }
