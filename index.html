@@ -626,7 +626,8 @@ function sisOku(){
   const isinRe=/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
   sisListe=[];
   metin.split(/\r?\n/).forEach(line=>{
-    const c=line.split('\t').map(x=>x.trim());
+    // Excel'den gelen satır sekmeli; sekme yoksa (sohbetten/metinden kopyalanmış) boşluklardan bölünür
+    const c=(line.includes('\t') ? line.split('\t') : line.trim().split(/\s+/)).map(x=>x.trim());
     const isin=c.find(x=>isinRe.test(x.toUpperCase()));
     if(!isin) return;
     let kod, fiyatStr;
