@@ -1260,8 +1260,8 @@ function sisHesapla(){
       <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this,'.${grup}')">Kopyala</button>
     </div>`;
     // Bilgi tablosu: nakit akışının hangi fiyat ve getiriyle hesaplandığı (kopyalanınca nakit akış tablosunun üstünde ayrı tablo)
-    html+=`<table class="siscf-t ${grup}" style="margin-bottom:10px"><thead><tr><th>Kıymet Kodu</th><th>ISIN Kodu</th><th class="num">Sistem Satış Fiyatı</th><th class="num">Sistem Satış Basit Getiri</th></tr></thead><tbody>
-      <tr><td>${k.bank||'—'}</td><td>${k.isin}</td><td class="num">${fmtNum(fiyat,2)}</td><td class="num">${basitGetiri!=null?'%'+fmtNum(basitGetiri,2):'—'}</td></tr></tbody></table>`;
+    html+=`<table class="siscf-t ${grup}" style="margin-bottom:10px"><thead><tr><th>Kıymet Kodu</th><th>ISIN Kodu</th><th>Vade</th><th class="num">Sistem Satış Fiyatı</th><th class="num">Sistem Satış Basit Getiri</th></tr></thead><tbody>
+      <tr><td>${k.bank||'—'}</td><td>${k.isin}</td><td>${fmtDate(k.maturity)}</td><td class="num">${fmtNum(fiyat,2)}</td><td class="num">${basitGetiri!=null?'%'+fmtNum(basitGetiri,2):'—'}</td></tr></tbody></table>`;
     html+=`<table id="${tid}" class="siscf-t ${grup}"><thead><tr><th>${ad}</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
     html+=`<tr class="invest"><td>Yatırılan Tutar</td><td>${fmtDate(valor)}</td><td class="num">${fmtNum(yatirilan,2)}</td></tr>`;
     html+=rows;
