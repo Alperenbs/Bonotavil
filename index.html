@@ -1324,7 +1324,8 @@ function copyCashflow(btn, tableId){
       const veri = hucreler.filter(c=>c.tagName==='TD' && c.textContent.trim()!=='—');
       const sag = veri.length>0 && veri.every(c=>sayisal(c.textContent));
       const orta = /^Kıymet Kodu$/i.test((hucreler[0]?.textContent||'').trim());   // kıymet kodu ortada
-      hucreler.forEach(c=>{ c.style.textAlign = orta ? 'center' : (sag ? 'right' : 'left'); });
+      // sütun adları (başlık hücreleri) hep ortada; veriler sayısalsa sağda, kıymet kodu ortada
+      hucreler.forEach(c=>{ c.style.textAlign = (c.tagName==='TH' || orta) ? 'center' : (sag ? 'right' : 'left'); });
     }
     return '<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px">'
       + kopya.innerHTML + '</table>';
