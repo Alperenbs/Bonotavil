@@ -245,8 +245,9 @@
   <!-- ============ SİSTEM FİYATLARI: YP DİBS NAKİT AKIŞ ============ -->
   <div id="panel-sis" class="panel" style="display:none">
     <div style="display:flex;gap:8px;margin-bottom:14px">
-      <button class="sis-sek on" id="sisSekYP" onclick="sisSekme('yp')">YP DİBS</button>
-      <button class="sis-sek" id="sisSekTL" onclick="sisSekme('tl')">TL DİBS</button>
+      <button class="sis-sek on" id="sisSekTL" onclick="sisSekme('tl')">TL DİBS</button>
+      <button class="sis-sek" id="sisSekYP" onclick="sisSekme('yp')">YP DİBS</button>
+      <button class="sis-sek" id="sisSekEB" onclick="sisSekme('eb')">EUROBOND</button>
     </div>
     <div class="seclabel" style="margin-top:0" id="sisBaslik">Sistem Fiyatları — YP DİBS Nakit Akış</div>
     <div class="card-box">
@@ -1339,10 +1340,10 @@ const SIS_SAKLA='tahvilSistemListe', SIS_SAKLA_TL='tahvilSistemListeTL';
 let sisListe=[], sisMod='yp';
 const _sisEl = (yp, tl) => document.getElementById(sisMod==='tl' ? tl : yp);
 function sisSekme(m){
+  if(!['tl','yp','eb'].includes(m)) m='tl';
   sisMod=m; const tl = m==='tl';
-  document.getElementById('sisSekYP').classList.toggle('on', !tl);
-  document.getElementById('sisSekTL').classList.toggle('on', tl);
-  document.getElementById('sisBaslik').textContent = 'Sistem Fiyatları — '+(tl?'TL':'YP')+' DİBS Nakit Akış';
+  ['tl','yp','eb'].forEach(x=>document.getElementById('sisSek'+x.toUpperCase()).classList.toggle('on', x===m));
+  document.getElementById('sisBaslik').textContent = 'Sistem Fiyatları — '+({tl:'TL DİBS',yp:'YP DİBS',eb:'Eurobond'})[m]+' Nakit Akış';
   document.getElementById('sisTutarLbl').textContent = tl ? 'Tutar (TL)' : 'Tutar (USD/EUR)';
   [['sisYapistir','sisYapistirTL'],['sisSutun','sisSutunTL'],['sisTutar','sisTutarTL']].forEach(([a,b])=>{
     document.getElementById(a).style.display = tl ? 'none' : ''; document.getElementById(b).style.display = tl ? '' : 'none'; });
@@ -1365,7 +1366,7 @@ function toggleSis(){
     const t=new Date(); t.setMinutes(t.getMinutes()-t.getTimezoneOffset());
     document.getElementById('sisValor').value=t.toISOString().slice(0,10);
   }
-  let m='yp'; try{ m = localStorage.getItem('tahvilSistemSekme') || 'yp'; }catch(e){}
+  let m='tl'; try{ m = localStorage.getItem('tahvilSistemSekme') || 'tl'; }catch(e){}
   sisSekme(m);
 }
 // Excel satırı: A kod · B,C,D ';' 'B' ';' · E vade · G/I/K/M fiyatlar (aralarda ';') · P açıklama · Q ISIN
@@ -1421,7 +1422,8 @@ function sisOku(){
 }
 function sisHesapla(){
   const wrap=document.getElementById('sisWrap'), info=document.getElementById('sisInfo');
-  const tl = sisMod==='tl', etiket = tl ? 'TL DİBS' : 'YP DİBS';
+  // Eurobond sekmesi YP ile aynı fiyat dosyasını, sütun seçimini ve tutarı kullanır
+  const tl = sisMod==='tl', eb = sisMod==='eb', etiket = tl ? 'TL DİBS' : (eb ? 'eurobond' : 'YP DİBS');
   const tutar=parseTutar(_sisEl('sisTutar','sisTutarTL').value);
   const valorStr=document.getElementById('sisValor').value;
   if(!sisListe.length){ wrap.innerHTML=''; info.textContent='Önce fiyat listesini yapıştırın.'; return; }
@@ -1433,8 +1435,8 @@ function sisHesapla(){
     if(!k){
       // TL'de TÜFE, FRN ve kira sertifikaları sitede tanımlanmıyor: sadece sabit kuponlu / iskontolu olup tanımsız olanlar listelenir
       if(tl && !/^(SABIT|İSKONTO|ISKONTO)/.test(r.tanim||'')){ kapsamDisi++; return; }
-      if(/^TR/.test(r.isin)) tanimsiz.push((r.kod?r.kod+'-':'')+r.isin); return; }
-    if(tl ? !(k.type==='ISKONTO' || k.type==='TL_KUPON') : k.type!=='YP_KUPON') return;
+      if(eb ? !/^TR/.test(r.isin) : /^TR/.test(r.isin)) tanimsiz.push((r.kod?r.kod+'-':'')+r.isin); return; }
+    if(tl ? !(k.type==='ISKONTO' || k.type==='TL_KUPON') : (eb ? k.type!=='EUROBOND' : k.type!=='YP_KUPON')) return;
     if(new Date(k.maturity+'T00:00:00')<=valor) return;
     if(!(r.fiyat>0)){ fiyatsiz.push((k.bank?k.bank+'-':'')+k.isin); return; }
     yp.push({k, fiyat:r.fiyat});
@@ -1447,24 +1449,37 @@ function sisHesapla(){
   if(!(tutar>0)){ wrap.innerHTML=''; info.textContent=`${yp.length} ${etiket} bulundu. Tutar girin.`+(notlar.length?' · '+notlar.join(' · '):''); return; }
   let html='';
   yp.forEach(({k,fiyat},gi)=>{
-    // YP: par 1.000, 1.000'lik adet · TL: par 100, 10'luk adet (hesaplama ekranıyla aynı)
+    // YP / eurobond: par 1.000, 1.000'lik adet · TL: par 100, 10'luk adet (hesaplama ekranıyla aynı)
     const par = tl ? 100 : 1000, adim = tl ? 10 : 1000;
     const adet=floorTo((tutar*par)/fiyat, adim), yatirilan=(adet*fiyat)/par, cur=k.ccy||k.cur;
-    let toplamKupon=0, rows='';
-    (k.coupons||[]).filter(c=> new Date(c.date+'T00:00:00')>valor).sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach((c,i)=>{
-      const kup=adet*(c.rate/100); toplamKupon+=kup;
-      rows+=`<tr><td>Kupon Ödemesi #${i+1} (%${Number(c.rate).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:4})})</td><td>${fmtDate(c.date)}</td><td class="num">${fmtNum(kup,2)}</td></tr>`;
-    });
+    let toplamKupon=0, rows='', basitGetiri=null;
+    const yuzde = v => Number(v).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:4});
+    if(eb){
+      // Bloomberg Street yöntemi (hesaplama ekranındaki eurobond hesabıyla aynı); fiyat 1.000 nominal kirli
+      const an=EB.analiz(k, valorStr);
+      if(!an) return;
+      an.flows.forEach((x,i)=>{
+        const kup=adet*x.kupon/100; toplamKupon+=kup;
+        const duz = Math.abs(x.kupon-k.cpn/k.freq)>1e-9 ? ' düzensiz' : '';
+        rows+=`<tr><td>Kupon Ödemesi #${i+1} (%${yuzde(x.kupon)}${duz})</td><td>${fmtDate(EB.iso(x.d))}</td><td class="num">${fmtNum(kup,2)}</td></tr>`;
+      });
+      basitGetiri = EB.getiri(an, k.freq, fiyat/10)*100;
+    } else {
+      (k.coupons||[]).filter(c=> new Date(c.date+'T00:00:00')>valor).sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach((c,i)=>{
+        const kup=adet*(c.rate/100); toplamKupon+=kup;
+        rows+=`<tr><td>Kupon Ödemesi #${i+1} (%${yuzde(c.rate)})</td><td>${fmtDate(c.date)}</td><td class="num">${fmtNum(kup,2)}</td></tr>`;
+      });
+      basitGetiri = dibsGetiri(k, fiyat, valor, adet, yatirilan).basitGetiri;
+    }
     const anapara=adet, kazanc=(toplamKupon+anapara)-yatirilan;
-    const {basitGetiri}=dibsGetiri(k, fiyat, valor, anapara, yatirilan);
     const ad=(k.bank?k.bank+'-':'')+k.isin, tid='siscf-'+gi, grup='sis-g'+gi;
     html+=`<div class="cf-head">
       <span class="seclabel" style="margin:0;border:none;padding:0">${kymBaslik(k)}</span>
       <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this,'.${grup}')">Kopyala</button>
     </div>`;
     // Bilgi tablosu: nakit akışının hangi fiyat ve getiriyle hesaplandığı (kopyalanınca nakit akış tablosunun üstünde ayrı tablo)
-    html+=`<table class="siscf-t ${grup}" style="margin-bottom:10px"><thead><tr><th>Kıymet Kodu</th><th>ISIN Kodu</th><th>Vade</th><th class="num">Sistem Satış Fiyatı</th><th class="num">Sistem Satış Basit Getiri</th></tr></thead><tbody>
-      <tr><td>${k.bank||'—'}</td><td>${k.isin}</td><td>${fmtDate(k.maturity)}</td><td class="num">${fmtNum(fiyat, tl?3:2)}</td><td class="num">${basitGetiri!=null?'%'+fmtNum(basitGetiri,2):'—'}</td></tr></tbody></table>`;
+    html+=`<table class="siscf-t ${grup}" style="margin-bottom:10px"><thead><tr><th>Kıymet Kodu</th><th>ISIN Kodu</th><th>Vade</th><th class="num">Sistem Satış Fiyatı</th><th class="num">Sistem Satış ${eb?'Getiri':'Basit Getiri'}</th></tr></thead><tbody>
+      <tr><td>${k.bank||'—'}</td><td>${k.isin}</td><td>${fmtDate(k.maturity)}</td><td class="num">${fmtNum(fiyat, tl?3:2)}</td><td class="num">${basitGetiri!=null?'%'+fmtNum(basitGetiri, eb?4:2):'—'}</td></tr></tbody></table>`;
     html+=`<table id="${tid}" class="siscf-t ${grup}"><thead><tr><th>${ad}</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
     html+=`<tr class="invest"><td>Yatırılan Tutar</td><td>${fmtDate(valor)}</td><td class="num">${fmtNum(yatirilan,2)}</td></tr>`;
     html+=rows;
