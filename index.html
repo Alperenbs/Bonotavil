@@ -138,6 +138,10 @@
   .card-box{border:1px solid var(--line);background:var(--card);padding:18px;margin-bottom:18px}
   .cf-head{display:flex;align-items:center;justify-content:space-between;margin:26px 0 10px}
   .tbl-kaydir{overflow-x:auto;margin-bottom:14px}
+  .sis-sek{font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:.4px;padding:9px 22px;cursor:pointer;
+           border:1.5px solid var(--purple);background:#fff;color:var(--purple);transition:none}
+  .sis-sek:hover{background:var(--purple-l)}
+  .sis-sek.on{background:var(--purple);color:#fff}
   table.fiyat-t{margin-top:0;font-size:11px}
   table.fiyat-t th{font-size:10.5px;text-align:center;padding:7px 5px;line-height:1.2}
   table.fiyat-t td{padding:8px 4px;white-space:nowrap;text-align:center;font-size:10.5px}
@@ -215,7 +219,11 @@
 
   <!-- ============ SİSTEM FİYATLARI: YP DİBS NAKİT AKIŞ ============ -->
   <div id="panel-sis" class="panel" style="display:none">
-    <div class="seclabel" style="margin-top:0">Sistem Fiyatları — YP DİBS Nakit Akış</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <button class="sis-sek on" id="sisSekYP" onclick="sisSekme('yp')">YP DİBS</button>
+      <button class="sis-sek" id="sisSekTL" onclick="sisSekme('tl')">TL DİBS</button>
+    </div>
+    <div class="seclabel" style="margin-top:0" id="sisBaslik">Sistem Fiyatları — YP DİBS Nakit Akış</div>
     <div class="card-box">
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:6px">
         <label style="margin:0">Fiyat listesi — Excel'de satırları seçip kopyalayın, buraya yapıştırın</label>
@@ -223,19 +231,29 @@
       </div>
       <textarea id="sisYapistir" oninput="sisOku()" spellcheck="false" wrap="off"
         style="width:100%;min-height:110px;font-family:var(--f-num);font-size:12px;padding:10px;border:1px solid var(--line);background:#fff"
-        placeholder="Kod · Vade · ... · Fiyat sütunları · ISIN satırları"></textarea>
+        placeholder="YP fiyat Excel'i: Kod · Vade · ... · Fiyat sütunları · ISIN satırları"></textarea>
+      <textarea id="sisYapistirTL" oninput="sisOku()" spellcheck="false" wrap="off"
+        style="display:none;width:100%;min-height:110px;font-family:var(--f-num);font-size:12px;padding:10px;border:1px solid var(--line);background:#fff"
+        placeholder="TL fiyat Excel'i (MENKUL): Kod · Vade · VKG · ... · Satış Göst. Fiyat · Tanım · ISIN satırları"></textarea>
       <div class="li-sub" id="sisOkunan" style="margin:6px 0 14px"></div>
       <div class="row">
         <div class="field"><label>Fiyat Sütunu</label>
           <select id="sisSutun" onchange="sisOku()">
             <option value="M">M — Gösterge satış fiyatı</option>
             <option value="K">K</option><option value="I">I</option><option value="G">G</option>
+          </select>
+          <select id="sisSutunTL" onchange="sisOku()" style="display:none">
+            <option value="O">O — Satış gösterge fiyatı</option>
+            <option value="L">L — Satış baz fiyatı</option>
+            <option value="I">I — Alış baz fiyatı</option>
+            <option value="F">F — Alış gösterge fiyatı</option>
           </select></div>
         <div class="field"><label>Valör Tarihi</label><input type="date" id="sisValor" oninput="sisHesapla()"></div>
       </div>
       <div class="row" style="margin-bottom:0">
-        <div class="field"><label>Tutar</label>
-          <input type="text" inputmode="decimal" id="sisTutar" oninput="formatTutar(this);sisHesapla()" placeholder="örn. 100.000"></div>
+        <div class="field"><label id="sisTutarLbl">Tutar (USD/EUR)</label>
+          <input type="text" inputmode="decimal" id="sisTutar" oninput="formatTutar(this);sisHesapla()" placeholder="örn. 100.000">
+          <input type="text" inputmode="decimal" id="sisTutarTL" oninput="formatTutar(this);sisHesapla()" placeholder="örn. 1.000.000" style="display:none"></div>
         <div class="field"></div>
       </div>
     </div>
@@ -600,8 +618,22 @@ function renderCf(kind){
 }
 
 /* ============ SİSTEM FİYATLARI (Excel'den yapıştırılan fiyat listesiyle YP DİBS nakit akışları) ============ */
-const SIS_SAKLA='tahvilSistemListe';
-let sisListe=[];
+const SIS_SAKLA='tahvilSistemListe', SIS_SAKLA_TL='tahvilSistemListeTL';
+let sisListe=[], sisMod='yp';
+const _sisEl = (yp, tl) => document.getElementById(sisMod==='tl' ? tl : yp);
+function sisSekme(m){
+  sisMod=m; const tl = m==='tl';
+  document.getElementById('sisSekYP').classList.toggle('on', !tl);
+  document.getElementById('sisSekTL').classList.toggle('on', tl);
+  document.getElementById('sisBaslik').textContent = 'Sistem Fiyatları — '+(tl?'TL':'YP')+' DİBS Nakit Akış';
+  document.getElementById('sisTutarLbl').textContent = tl ? 'Tutar (TL)' : 'Tutar (USD/EUR)';
+  [['sisYapistir','sisYapistirTL'],['sisSutun','sisSutunTL'],['sisTutar','sisTutarTL']].forEach(([a,b])=>{
+    document.getElementById(a).style.display = tl ? 'none' : ''; document.getElementById(b).style.display = tl ? '' : 'none'; });
+  const ta=_sisEl('sisYapistir','sisYapistirTL');
+  if(!ta.value){ try{ ta.value = localStorage.getItem(tl?SIS_SAKLA_TL:SIS_SAKLA) || ''; }catch(e){} }
+  try{ localStorage.setItem('tahvilSistemSekme', m); }catch(e){}
+  sisOku();
+}
 function toggleSis(){
   const p=document.getElementById('panel-sis');
   const isOpen = p.style.display!=='none';
@@ -612,24 +644,46 @@ function toggleSis(){
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
   p.style.display='block'; p.classList.add('active');
   document.getElementById('sisBtn').classList.add('on');
-  const ta=document.getElementById('sisYapistir');
-  if(!ta.value){ try{ ta.value = localStorage.getItem(SIS_SAKLA) || ''; }catch(e){} }
   if(!document.getElementById('sisValor').value){
     const t=new Date(); t.setMinutes(t.getMinutes()-t.getTimezoneOffset());
     document.getElementById('sisValor').value=t.toISOString().slice(0,10);
   }
-  sisOku();
+  let m='yp'; try{ m = localStorage.getItem('tahvilSistemSekme') || 'yp'; }catch(e){}
+  sisSekme(m);
 }
 // Excel satırı: A kod · B,C,D ';' 'B' ';' · E vade · G/I/K/M fiyatlar (aralarda ';') · P açıklama · Q ISIN
 function sisTemizle(){
-  document.getElementById('sisYapistir').value='';
-  sisOku();
-  document.getElementById('sisYapistir').focus();
+  const ta=_sisEl('sisYapistir','sisYapistirTL');
+  ta.value=''; sisOku(); ta.focus();
+}
+// TL fiyat Excel'i (MENKUL): A kod · B vade · C VKG · D-F alış göst %/comp/fiyat · G-I alış baz · J-L satış baz · M-O satış göst · P tanım · Q ISIN
+// İskontolu olmayan satırlarda G,H,J,K boş: sekmeli yapıştırmada boş hücre olarak gelir, boşluklu metinde kaybolur.
+function sisOkuTL(metin, sutun){
+  const isinRe=/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/, harf='ABCDEFGHIJKLMNO', kisa='ABCDEFILMNO';
+  const out=[];
+  metin.split(/\r?\n/).forEach(line=>{
+    const c=(line.includes('\t') ? line.split('\t') : line.trim().split(/\s+/)).map(x=>x.trim());
+    const i=c.findIndex(x=>isinRe.test(x.toUpperCase()));
+    if(i<1) return;
+    const tanim=(c[i-1]||'').toLocaleUpperCase('tr-TR');
+    let on=c.slice(0,i-1);                      // ISIN ve tanımdan önceki hücreler (A..O)
+    let fiyatStr;
+    if(on.length>=15) fiyatStr=on[harf.indexOf(sutun)];
+    else { on=on.filter(x=>x!==''); fiyatStr = on.length===11 ? on[kisa.indexOf(sutun)] : (on.length===15 ? on[harf.indexOf(sutun)] : on[on.length-1]); }
+    out.push({kod:(c[0]||'').replace(/\D/g,''), isin:c[i].toUpperCase(), fiyat:parseTutar(fiyatStr||''), tanim});
+  });
+  return out;
 }
 function sisOku(){
-  const metin=document.getElementById('sisYapistir').value;
-  try{ localStorage.setItem(SIS_SAKLA, metin); }catch(e){}
-  const sutun=document.getElementById('sisSutun').value;
+  const metin=_sisEl('sisYapistir','sisYapistirTL').value;
+  try{ localStorage.setItem(sisMod==='tl'?SIS_SAKLA_TL:SIS_SAKLA, metin); }catch(e){}
+  const sutun=_sisEl('sisSutun','sisSutunTL').value;
+  if(sisMod==='tl'){
+    sisListe=sisOkuTL(metin, sutun);
+    document.getElementById('sisOkunan').textContent = sisListe.length
+      ? `${sisListe.length} satır okundu (${sutun} sütunu fiyat olarak alındı).` : (metin.trim() ? 'Satırlarda ISIN bulunamadı.' : '');
+    sisHesapla(); return;
+  }
   const ham={G:6,I:8,K:10,M:12}[sutun], suz={G:3,I:4,K:5,M:6}[sutun];
   const isinRe=/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
   sisListe=[];
@@ -650,16 +704,20 @@ function sisOku(){
 }
 function sisHesapla(){
   const wrap=document.getElementById('sisWrap'), info=document.getElementById('sisInfo');
-  const tutar=parseTutar(document.getElementById('sisTutar').value);
+  const tl = sisMod==='tl', etiket = tl ? 'TL DİBS' : 'YP DİBS';
+  const tutar=parseTutar(_sisEl('sisTutar','sisTutarTL').value);
   const valorStr=document.getElementById('sisValor').value;
   if(!sisListe.length){ wrap.innerHTML=''; info.textContent='Önce fiyat listesini yapıştırın.'; return; }
   if(!valorStr){ wrap.innerHTML=''; info.textContent='Valör tarihi girin.'; return; }
   const valor=new Date(valorStr+'T00:00:00');
-  const yp=[], tanimsiz=[], fiyatsiz=[];
+  const yp=[], tanimsiz=[], fiyatsiz=[]; let kapsamDisi=0;
   sisListe.forEach(r=>{
     const k=kymetler.find(x=>(x.isin||'').toUpperCase()===r.isin);
-    if(!k){ if(/^TR/.test(r.isin)) tanimsiz.push((r.kod?r.kod+'-':'')+r.isin); return; }
-    if(k.type!=='YP_KUPON') return;                                   // TL DİBS / eurobond satırları atlanır
+    if(!k){
+      // TL'de TÜFE, FRN ve kira sertifikaları sitede tanımlanmıyor: sadece sabit kuponlu / iskontolu olup tanımsız olanlar listelenir
+      if(tl && !/^(SABIT|İSKONTO|ISKONTO)/.test(r.tanim||'')){ kapsamDisi++; return; }
+      if(/^TR/.test(r.isin)) tanimsiz.push((r.kod?r.kod+'-':'')+r.isin); return; }
+    if(tl ? !(k.type==='ISKONTO' || k.type==='TL_KUPON') : k.type!=='YP_KUPON') return;
     if(new Date(k.maturity+'T00:00:00')<=valor) return;
     if(!(r.fiyat>0)){ fiyatsiz.push((k.bank?k.bank+'-':'')+k.isin); return; }
     yp.push({k, fiyat:r.fiyat});
@@ -668,10 +726,13 @@ function sisHesapla(){
   let notlar=[];
   if(tanimsiz.length) notlar.push('Tanımlı olmayan: '+tanimsiz.join(', '));
   if(fiyatsiz.length) notlar.push('Fiyatı okunamayan: '+fiyatsiz.join(', '));
-  if(!(tutar>0)){ wrap.innerHTML=''; info.textContent=`${yp.length} YP DİBS bulundu. Tutar girin.`+(notlar.length?' · '+notlar.join(' · '):''); return; }
+  if(kapsamDisi) notlar.push(kapsamDisi+' TÜFE / FRN / kira sertifikası satırı atlandı');
+  if(!(tutar>0)){ wrap.innerHTML=''; info.textContent=`${yp.length} ${etiket} bulundu. Tutar girin.`+(notlar.length?' · '+notlar.join(' · '):''); return; }
   let html='';
   yp.forEach(({k,fiyat},gi)=>{
-    const adet=floorTo((tutar*1000)/fiyat, 1000), yatirilan=(adet*fiyat)/1000, cur=k.ccy||k.cur;
+    // YP: par 1.000, 1.000'lik adet · TL: par 100, 10'luk adet (hesaplama ekranıyla aynı)
+    const par = tl ? 100 : 1000, adim = tl ? 10 : 1000;
+    const adet=floorTo((tutar*par)/fiyat, adim), yatirilan=(adet*fiyat)/par, cur=k.ccy||k.cur;
     let toplamKupon=0, rows='';
     (k.coupons||[]).filter(c=> new Date(c.date+'T00:00:00')>valor).sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach((c,i)=>{
       const kup=adet*(c.rate/100); toplamKupon+=kup;
@@ -686,7 +747,7 @@ function sisHesapla(){
     </div>`;
     // Bilgi tablosu: nakit akışının hangi fiyat ve getiriyle hesaplandığı (kopyalanınca nakit akış tablosunun üstünde ayrı tablo)
     html+=`<table class="siscf-t ${grup}" style="margin-bottom:10px"><thead><tr><th>Kıymet Kodu</th><th>ISIN Kodu</th><th>Vade</th><th class="num">Sistem Satış Fiyatı</th><th class="num">Sistem Satış Basit Getiri</th></tr></thead><tbody>
-      <tr><td>${k.bank||'—'}</td><td>${k.isin}</td><td>${fmtDate(k.maturity)}</td><td class="num">${fmtNum(fiyat,2)}</td><td class="num">${basitGetiri!=null?'%'+fmtNum(basitGetiri,2):'—'}</td></tr></tbody></table>`;
+      <tr><td>${k.bank||'—'}</td><td>${k.isin}</td><td>${fmtDate(k.maturity)}</td><td class="num">${fmtNum(fiyat, tl?3:2)}</td><td class="num">${basitGetiri!=null?'%'+fmtNum(basitGetiri,2):'—'}</td></tr></tbody></table>`;
     html+=`<table id="${tid}" class="siscf-t ${grup}"><thead><tr><th>${ad}</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
     html+=`<tr class="invest"><td>Yatırılan Tutar</td><td>${fmtDate(valor)}</td><td class="num">${fmtNum(yatirilan,2)}</td></tr>`;
     html+=rows;
@@ -695,8 +756,8 @@ function sisHesapla(){
     html+=`<tr class="total"><td>Toplam Kazanç</td><td>—</td><td class="num">${fmtNum(kazanc,2)}</td></tr>`;
     html+=`</tbody></table>`;
   });
-  wrap.innerHTML = yp.length ? html : '<div class="li-sub">Listede tanımlı YP DİBS bulunamadı.</div>';
-  info.textContent=`${yp.length} YP DİBS · tutar ${fmtNum(tutar,2)} · valör ${fmtDate(valor)} · "Tümünü Kopyala" ile hepsini alt alta yapıştırabilirsiniz`+(notlar.length?' · '+notlar.join(' · '):'');
+  wrap.innerHTML = yp.length ? html : `<div class="li-sub">Listede tanımlı ${etiket} bulunamadı.</div>`;
+  info.textContent=`${yp.length} ${etiket} · tutar ${fmtNum(tutar,2)} · valör ${fmtDate(valor)} · "Tümünü Kopyala" ile hepsini alt alta yapıştırabilirsiniz`+(notlar.length?' · '+notlar.join(' · '):'');
 }
 
 function toggleBxt(){
