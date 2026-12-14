@@ -236,10 +236,17 @@
       <textarea id="sisYapistirTL" oninput="sisOku()" spellcheck="false" wrap="off"
         style="display:none;width:100%;min-height:110px;font-family:var(--f-num);font-size:12px;padding:10px;border:1px solid var(--line);background:#fff"
         placeholder="TL fiyat Excel'i (MENKUL): Kod · Vade · VKG · ... · Satış Göst. Fiyat · Tanım · ISIN satırları"></textarea>
+      <textarea id="sisYapistirEB" oninput="sisOku()" spellcheck="false" wrap="off"
+        style="display:none;width:100%;min-height:110px;font-family:var(--f-num);font-size:12px;padding:10px;border:1px solid var(--line);background:#fff"
+        placeholder="Eurobond fiyat Excel'i: Kod · Vade · ... · Fiyat sütunları · ISIN satırları"></textarea>
       <div class="li-sub" id="sisOkunan" style="margin:6px 0 14px"></div>
       <div class="row">
         <div class="field"><label>Fiyat Sütunu</label>
           <select id="sisSutun" onchange="sisOku()">
+            <option value="M">M — Gösterge satış fiyatı</option>
+            <option value="K">K</option><option value="I">I</option><option value="G">G</option>
+          </select>
+          <select id="sisSutunEB" onchange="sisOku()" style="display:none">
             <option value="M">M — Gösterge satış fiyatı</option>
             <option value="K">K</option><option value="I">I</option><option value="G">G</option>
           </select>
@@ -254,7 +261,8 @@
       <div class="row" style="margin-bottom:0">
         <div class="field"><label id="sisTutarLbl">Tutar (USD/EUR)</label>
           <input type="text" inputmode="decimal" id="sisTutar" oninput="formatTutar(this);sisHesapla()" placeholder="örn. 100.000">
-          <input type="text" inputmode="decimal" id="sisTutarTL" oninput="formatTutar(this);sisHesapla()" placeholder="örn. 1.000.000" style="display:none"></div>
+          <input type="text" inputmode="decimal" id="sisTutarTL" oninput="formatTutar(this);sisHesapla()" placeholder="örn. 1.000.000" style="display:none">
+          <input type="text" inputmode="decimal" id="sisTutarEB" oninput="formatTutar(this);sisHesapla()" placeholder="örn. 100.000" style="display:none"></div>
         <div class="field"></div>
       </div>
     </div>
@@ -619,19 +627,21 @@ function renderCf(kind){
 }
 
 /* ============ SİSTEM FİYATLARI (Excel'den yapıştırılan fiyat listesiyle YP DİBS nakit akışları) ============ */
-const SIS_SAKLA='tahvilSistemListe', SIS_SAKLA_TL='tahvilSistemListeTL';
+const SIS_SAKLA='tahvilSistemListe', SIS_SAKLA_TL='tahvilSistemListeTL', SIS_SAKLA_EB='tahvilSistemListeEB';
+const _sisSakla = () => ({yp:SIS_SAKLA, tl:SIS_SAKLA_TL, eb:SIS_SAKLA_EB})[sisMod];
 let sisListe=[], sisMod='yp';
-const _sisEl = (yp, tl) => document.getElementById(sisMod==='tl' ? tl : yp);
+// her sekmenin kendi yapıştırma kutusu, fiyat sütunu ve tutarı var: id + '' (YP) / 'TL' / 'EB'
+const _sisEl = (yp, tl) => document.getElementById(yp + ({yp:'', tl:'TL', eb:'EB'})[sisMod]);
 function sisSekme(m){
   if(!['tl','yp','eb'].includes(m)) m='tl';
   sisMod=m; const tl = m==='tl';
   ['tl','yp','eb'].forEach(x=>document.getElementById('sisSek'+x.toUpperCase()).classList.toggle('on', x===m));
   document.getElementById('sisBaslik').textContent = 'Sistem Fiyatları — '+({tl:'TL DİBS',yp:'YP DİBS',eb:'Eurobond'})[m]+' Nakit Akış';
   document.getElementById('sisTutarLbl').textContent = tl ? 'Tutar (TL)' : 'Tutar (USD/EUR)';
-  [['sisYapistir','sisYapistirTL'],['sisSutun','sisSutunTL'],['sisTutar','sisTutarTL']].forEach(([a,b])=>{
-    document.getElementById(a).style.display = tl ? 'none' : ''; document.getElementById(b).style.display = tl ? '' : 'none'; });
+  ['sisYapistir','sisSutun','sisTutar'].forEach(a=>['','TL','EB'].forEach(e=>{
+    document.getElementById(a+e).style.display = (e===({yp:'', tl:'TL', eb:'EB'})[m]) ? '' : 'none'; }));
   const ta=_sisEl('sisYapistir','sisYapistirTL');
-  if(!ta.value){ try{ ta.value = localStorage.getItem(tl?SIS_SAKLA_TL:SIS_SAKLA) || ''; }catch(e){} }
+  if(!ta.value){ try{ ta.value = localStorage.getItem(_sisSakla()) || ''; }catch(e){} }
   try{ localStorage.setItem('tahvilSistemSekme', m); }catch(e){}
   sisOku();
 }
@@ -677,7 +687,7 @@ function sisOkuTL(metin, sutun){
 }
 function sisOku(){
   const metin=_sisEl('sisYapistir','sisYapistirTL').value;
-  try{ localStorage.setItem(sisMod==='tl'?SIS_SAKLA_TL:SIS_SAKLA, metin); }catch(e){}
+  try{ localStorage.setItem(_sisSakla(), metin); }catch(e){}
   const sutun=_sisEl('sisSutun','sisSutunTL').value;
   if(sisMod==='tl'){
     sisListe=sisOkuTL(metin, sutun);
@@ -705,7 +715,6 @@ function sisOku(){
 }
 function sisHesapla(){
   const wrap=document.getElementById('sisWrap'), info=document.getElementById('sisInfo');
-  // Eurobond sekmesi YP ile aynı fiyat dosyasını, sütun seçimini ve tutarı kullanır
   const tl = sisMod==='tl', eb = sisMod==='eb', etiket = tl ? 'TL DİBS' : (eb ? 'eurobond' : 'YP DİBS');
   const tutar=parseTutar(_sisEl('sisTutar','sisTutarTL').value);
   const valorStr=document.getElementById('sisValor').value;
