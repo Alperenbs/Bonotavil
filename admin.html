@@ -2140,7 +2140,8 @@ function copyCashflow(btn, tableId){
       // ortada: kıymet kodu; fiyatlama tablosunda vade (gün), para birimi, kupon oranı, kirli fiyat, getiri (yıllık), mevduat eşleniği, nominal, tutar, takas tarihi
       const orta = /^(Kıymet Kodu|Vade \(gün\)|Para Birimi|Kupon Oranı.*|Kirli Fiyat|Getiri \(Yıllık\)|Mevduat Eşleniği\*?|Nominal \(Adet\)|Tutar|Takas Tarihi)$/i.test((hucreler[0]?.textContent||'').trim());
       // sütun adları (başlık hücreleri) hep ortada; veriler sayısalsa sağda, kıymet kodu ortada
-      hucreler.forEach(c=>{ c.style.textAlign = (c.tagName==='TH' || orta) ? 'center' : (sag ? 'right' : 'left'); });
+      // hem stil hem align özelliği: Outlook (Word motoru) yapıştırırken td stilini atabiliyor, align'ı ise her zaman tanıyor
+      hucreler.forEach(c=>{ const h = (c.tagName==='TH' || orta) ? 'center' : (sag ? 'right' : 'left'); c.style.textAlign = h; c.setAttribute('align', h); });
     }
     // başlık satırı renkli: lacivert zemin, beyaz kalın yazı (Outlook/Word satır içi stili korur)
     kopya.querySelectorAll('th').forEach(th=>{
