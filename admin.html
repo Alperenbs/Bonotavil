@@ -550,7 +550,6 @@
     </div>
   </div>
 
-  <footer class="site-footer">ABS 2026</footer>
 </div>
 
 <script>
@@ -2077,7 +2076,7 @@ function hesapla(){
     <div class="scard"><div class="k">Yatırılan Tutar</div><div class="v">${fmtNum(yatirilan,2)} <small>${cur}</small></div></div>
     <div class="scard"><div class="k">Toplam Geri Dönüş Tutarı</div><div class="v">${fmtNum(toplamKupon+anapara,2)} <small>${cur}</small></div></div>
     <div class="scard win"><div class="k">Toplam Kazanç</div><div class="v">${fmtNum(kazanc,2)} <small>${cur}</small></div></div>
-    ${basitGetiri!==null?`<div class="scard yield"><div class="k">Yıllık Basit Getiri</div><div class="v">%${fmtNum(basitGetiri,2)}</div><div class="note">${getiriNot}</div></div>`:''}
+    ${basitGetiri!==null?`<div class="scard yield"><div class="k">Yıllık Basit Getiri</div><div class="v">%${fmtNum(basitGetiri,2)}</div></div>`:''}
   </div>`;
 
   // Mevduat eşleniği: iskontolu ya da tek kuponu kalmış kuponlu DİBS
@@ -2183,7 +2182,7 @@ function hesaplaEb(fiyat, tutar){
     <div class="scard"><div class="k">Yatırılan Tutar</div><div class="v">${fmtNum(yatirilan,2)} <small>${cur}</small></div></div>
     <div class="scard"><div class="k">Toplam Geri Dönüş Tutarı</div><div class="v">${fmtNum(toplamKupon+anapara,2)} <small>${cur}</small></div></div>
     <div class="scard win"><div class="k">Toplam Kazanç</div><div class="v">${fmtNum(kazanc,2)} <small>${cur}</small></div></div>
-    <div class="scard yield"><div class="k">Yıllık Getiri</div><div class="v">%${fmtNum(y*100,4)}</div><div class="note">${not}</div></div>
+    <div class="scard yield"><div class="k">Yıllık Getiri</div><div class="v">%${fmtNum(y*100,4)}</div></div>
   </div>`;
   html += tabloBasligi();
   html += fiyatlamaTablosu({k:b, valor:new Date(valorStr+'T00:00:00'), fiyat, fiyatDec:2, getiri:y*100, getiriDec:4, adet, tutar:yatirilan, mevduat:false});
