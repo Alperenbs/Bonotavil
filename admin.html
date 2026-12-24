@@ -1024,7 +1024,7 @@ function oturumBitti(){
 }
 
 /* ============ YÖNETİCİ: KAYDETME ============
-   Bağlı klasör varsa data.json doğrudan üzerine yazılır (önceki hali yedek/ klasörüne alınır).
+   Bağlı klasör varsa data.json doğrudan üzerine yazılır (yedek tutulmaz).
    Bağlı klasör yoksa data.json indirilir (Netlify/GitHub akışı). */
 const DRAFT_KEY = 'tahvilAdminTaslak';
 let dirty = false, dirHandle = null, prevDirHandle = null, loadedText = null, sonMesaj = '';
@@ -1146,18 +1146,13 @@ async function kaydet(){
        await dirHandle.requestPermission({mode:'readwrite'})!=='granted'){ alert('Klasöre yazma izni verilmedi.'); return; }
     const mevcut = await _klasordenOku(dirHandle);
     if(loadedText!==null && mevcut!==null && mevcut!==loadedText &&
-       !confirm('data.json siz açtıktan sonra başka biri tarafından değiştirilmiş.\nYine de üzerine yazılsın mı? (Önceki hali yedeklenir.)')) return;
-    if(mevcut!==null){
-      const yd = await dirHandle.getDirectoryHandle('yedek',{create:true});
-      const yf = await yd.getFileHandle('data_'+_zaman()+'.json',{create:true});
-      const yw = await yf.createWritable(); await yw.write(mevcut); await yw.close();
-    }
+       !confirm('data.json siz açtıktan sonra başka biri tarafından değiştirilmiş.\nYine de üzerine yazılsın mı?')) return;
     const txt = listJSON();
     const fh = await dirHandle.getFileHandle('data.json',{create:true});
     const w = await fh.createWritable(); await w.write(txt); await w.close();
     loadedText = txt; dirty = false;
     try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
-    setStatus('✓ Kaydedildi '+new Date().toLocaleTimeString('tr-TR')+(mevcut!==null?' (önceki hali yedek/ klasöründe)':''));
+    setStatus('✓ Kaydedildi '+new Date().toLocaleTimeString('tr-TR'));
   }catch(e){
     alert('Klasöre yazılamadı: '+e.name+' – '+e.message+'\n\nYazma yetkiniz olmayabilir. Liste data.json olarak indirilecek.');
     downloadData();
