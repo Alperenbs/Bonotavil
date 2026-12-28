@@ -200,8 +200,6 @@
   <div id="adminBar">
     <div id="adminStatus" class="li-sub"></div>
     <div class="ab-btns">
-      <button class="btn ghost" id="reconBtn" style="display:none" onclick="klasoreYenidenBaglan()">Önceki Klasöre Bağlan</button>
-      <button class="btn ghost" id="klasorBtn" onclick="klasorBagla()">Veri Klasörünü Bağla</button>
       <button class="btn" id="kaydetBtn" onclick="kaydet()">Kaydet</button>
     </div>
   </div>
@@ -993,18 +991,17 @@ function oturumBitti(){
 }
 
 /* ============ YÖNETİCİ: KAYDETME ============
-   Bağlı klasör varsa data.json doğrudan üzerine yazılır (yedek tutulmaz).
-   Bağlı klasör yoksa data.json indirilir (Netlify/GitHub akışı). */
+   Sunucu programı (kaydet.ashx) varsa liste sunucuya yazılır; yoksa data.json indirilir (Netlify/GitHub akışı). */
 const DRAFT_KEY = 'tahvilAdminTaslak';
-let dirty = false, dirHandle = null, prevDirHandle = null, loadedText = null, sonMesaj = '';
+let dirty = false, sonMesaj = '';
 function listJSON(){ return JSON.stringify(_clean(kymetler), null, 2); }
 function setStatus(msg){
   if(msg!==undefined) sonMesaj = msg;
   const el=document.getElementById('adminStatus'); if(!el) return;
   const durum = dirty ? '<b style="color:var(--danger)">● Kaydedilmemiş değişiklik var</b>' : '<span style="color:var(--win)">● Kayıtlı</span>';
-  const mod = (typeof sunucuUrl!=='undefined' && sunucuUrl && !dirHandle)
+  const mod = (typeof sunucuUrl!=='undefined' && sunucuUrl)
       ? ('Kayıt: <b>'+(sunucuBilgi&&sunucuBilgi.kaynak==='sql'?'veritabanı':'sunucu')+'</b>'+(sunucuBilgi&&sunucuBilgi.kullanici?' ('+sunucuBilgi.kullanici+')':'')+(sunucuBilgi&&sunucuBilgi.yetkili===false?' <b style="color:var(--danger)">yetki yok</b>':''))
-      : (dirHandle ? 'Kayıt: <b>klasör</b>' : 'Kayıt: <b>indirme</b>');
+      : 'Kayıt: <b>indirme</b>';
   el.innerHTML = `Veri: <b>${veriKaynagi}</b> · ${kymetler.length} kıymet · ${mod} · ${durum}${sonMesaj?' · '+sonMesaj:''}`;
   document.getElementById('adminBar').classList.toggle('dirty', dirty);
   document.getElementById('kaydetBtn').classList.toggle('dirty', dirty);
@@ -1016,51 +1013,6 @@ function save(){
 }
 window.addEventListener('beforeunload', e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
 
-// IndexedDB: bağlanan klasörü hatırla (bir sonraki açılışta tek tıkla yeniden bağlanmak için)
-function _idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open('tahvilAdmin',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
-async function idbSet(k,v){ const db=await _idb(); return new Promise((res,rej)=>{ const t=db.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=res; t.onerror=()=>rej(t.error); }); }
-async function idbGet(k){ const db=await _idb(); return new Promise((res,rej)=>{ const t=db.transaction('kv','readonly'); const q=t.objectStore('kv').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }
-
-async function _klasordenOku(h){
-  try{ const fh=await h.getFileHandle('data.json'); return await (await fh.getFile()).text(); }
-  catch(e){ return null; }
-}
-async function _klasoruKullan(h){
-  const txt = await _klasordenOku(h);
-  if(txt===null){
-    if(!confirm('Bu klasörde data.json yok. Mevcut liste bu klasöre kaydedilsin mi?')) return;
-    dirHandle=h; loadedText=''; veriKaynagi='klasör: '+h.name;
-    try{ await idbSet('dir',h); }catch(e){}
-    save(); setStatus('Klasör bağlandı — Kaydet ile data.json oluşturulacak');
-    return;
-  }
-  let arr; try{ arr=JSON.parse(txt); }catch(e){ alert('Klasördeki data.json okunamadı: '+e.message); return; }
-  if(!Array.isArray(arr)){ alert('Klasördeki data.json beklenen biçimde değil.'); return; }
-  if(dirty && listJSON()!==JSON.stringify(_clean(arr),null,2) &&
-     !confirm('Kaydedilmemiş değişiklikleriniz var. Klasördeki liste yüklenirse bu değişiklikler kaybolur. Devam edilsin mi?\n\n(İptal: değişiklikleriniz kalır, sonra Kaydet ile klasöre yazabilirsiniz.)')){
-    dirHandle=h; loadedText=txt; veriKaynagi='klasör: '+h.name; try{ await idbSet('dir',h); }catch(e){}
-    setStatus('✓ Klasör bağlandı'); return;
-  }
-  kymetler=_clean(arr); dirHandle=h; loadedText=txt; dirty=false; veriKaynagi='klasör: '+h.name;
-  try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
-  try{ await idbSet('dir',h); }catch(e){}
-  document.getElementById('reconBtn').style.display='none';
-  refreshViews(); setStatus('✓ Klasör bağlandı');
-}
-async function klasorBagla(){
-  if(!window.showDirectoryPicker){ alert('Bu tarayıcı klasöre doğrudan yazmayı desteklemiyor.\n"data.json İndir" ile devam edebilirsiniz.'); return; }
-  try{ const h = await window.showDirectoryPicker({mode:'readwrite'}); await _klasoruKullan(h); }
-  catch(e){ if(e.name!=='AbortError') alert('Klasör bağlanamadı: '+e.name+' – '+e.message); }
-}
-async function klasoreYenidenBaglan(){
-  if(!prevDirHandle) return;
-  try{
-    const p = prevDirHandle.requestPermission ? await prevDirHandle.requestPermission({mode:'readwrite'}) : 'granted';
-    if(p!=='granted'){ alert('Klasör izni verilmedi.'); return; }
-    await _klasoruKullan(prevDirHandle);
-  }catch(e){ alert('Yeniden bağlanılamadı: '+e.message+'\n"Veri Klasörünü Bağla" ile klasörü yeniden seçin.'); }
-}
-function _zaman(){ const t=new Date(), p=n=>String(n).padStart(2,'0'); return `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}_${p(t.getHours())}${p(t.getMinutes())}${p(t.getSeconds())}_${String(t.getMilliseconds()).padStart(3,'0')}`; }
 // ---- Sunucuya kaydetme (kaydet.ashx; bankadaki IIS'te) ----
 // Önce veritabanına (kiymetler.ashx), o yoksa dosyaya (kaydet.ashx) kaydedilir.
 const SAVE_URLS = ['kiymetler.ashx', 'kaydet.ashx', '../kiymetler.ashx', '../kaydet.ashx'];
@@ -1083,15 +1035,9 @@ async function sunucuyaKaydet(){
   if(!r.ok || !j || !j.ok) throw new Error((j && j.hata) || ('Sunucu yanıtı: HTTP '+r.status));
   return j;
 }
-function kayitModuGoster(){
-  const sunucu = !!sunucuUrl;
-  document.getElementById('klasorBtn').style.display = sunucu ? 'none' : '';
-  if(sunucu) document.getElementById('reconBtn').style.display = 'none';
-}
-
 async function kaydet(){
   if(!kymetler.length){ alert('Liste boş, kaydedilmedi.'); return; }
-  if(!dirHandle && sunucuUrl){
+  if(sunucuUrl){
     if(sunucuBilgi && sunucuBilgi.yetkili===false){ alert('Sunucu kaydetme yetkiniz olmadığını bildiriyor'+(sunucuBilgi.kullanici?' ('+sunucuBilgi.kullanici+')':'')+'.\nBT ile görüşün. Liste data.json olarak indirilecek.'); downloadData(); return; }
     const btn=document.getElementById('kaydetBtn'); btn.disabled=true; btn.textContent='Kaydediliyor…';
     try{
@@ -1105,27 +1051,8 @@ async function kaydet(){
     }finally{ btn.disabled=false; btn.textContent='Kaydet'; }
     return;
   }
-  if(!dirHandle){
-    downloadData();
-    setStatus('data.json indirildi — yayına almak için sunucuya / GitHub\'a yükleyin');
-    return;
-  }
-  try{
-    if(dirHandle.queryPermission && await dirHandle.queryPermission({mode:'readwrite'})!=='granted' &&
-       await dirHandle.requestPermission({mode:'readwrite'})!=='granted'){ alert('Klasöre yazma izni verilmedi.'); return; }
-    const mevcut = await _klasordenOku(dirHandle);
-    if(loadedText!==null && mevcut!==null && mevcut!==loadedText &&
-       !confirm('data.json siz açtıktan sonra başka biri tarafından değiştirilmiş.\nYine de üzerine yazılsın mı?')) return;
-    const txt = listJSON();
-    const fh = await dirHandle.getFileHandle('data.json',{create:true});
-    const w = await fh.createWritable(); await w.write(txt); await w.close();
-    loadedText = txt; dirty = false;
-    try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
-    setStatus('✓ Kaydedildi '+new Date().toLocaleTimeString('tr-TR'));
-  }catch(e){
-    alert('Klasöre yazılamadı: '+e.name+' – '+e.message+'\n\nYazma yetkiniz olmayabilir. Liste data.json olarak indirilecek.');
-    downloadData();
-  }
+  downloadData();
+  setStatus('data.json indirildi — yayına almak için sunucuya / GitHub\'a yükleyin');
 }
 /* ---------- parametreler (admin) ---------- */
 function ayarFormDoldur(){
@@ -1145,17 +1072,13 @@ async function ayarKaydet(){
   const govde = JSON.stringify(ayarlar, null, 2), durum = 'eurobond şube sayfasında '+(ayarlar.eurobondSube?'açık':'kapalı');
   kutu.disabled = true; msg.textContent = 'Kaydediliyor…';
   try{
-    if(!dirHandle && sunucuUrl){
+    if(sunucuUrl){
       const r = await fetch(sunucuUrl+'?ayar=1', {method:'POST', credentials:'same-origin', cache:'no-store',
                             headers:_hdr({'Content-Type':'application/json; charset=utf-8'}), body:govde});
       const j = await r.json().catch(()=>null);
       if(r.status===401){ ayarlar = eski; ayarFormDoldur(); oturumBitti(); return; }
       if(!r.ok || !j || !j.ok) throw new Error((j && j.hata) || ('Sunucu yanıtı: HTTP '+r.status));
       msg.textContent = '✓ Kaydedildi: '+durum+' (şubeler sayfayı yenileyince görür)';
-    } else if(dirHandle){
-      const fh = await dirHandle.getFileHandle('ayarlar.json',{create:true});
-      const w = await fh.createWritable(); await w.write(govde); await w.close();
-      msg.textContent = '✓ Klasöre kaydedildi: '+durum;
     } else {
       ayarIndir();
       msg.textContent = 'ayarlar.json indirildi ('+durum+') — yayına almak için data.json\'un yanına yükleyin';
@@ -1180,8 +1103,7 @@ async function adminInit(){
     else if(confirm('Kaydedilmemiş bir taslak bulundu ('+new Date(d.ts).toLocaleString('tr-TR')+', '+d.list.length+' kıymet).\nTaslak yüklensin mi?\n\nİptal: taslak silinir, yayındaki liste kullanılır.')){ kymetler=d.list; dirty=true; }
     else { try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} }
   }
-  try{ const h=await idbGet('dir'); if(h){ prevDirHandle=h; const b=document.getElementById('reconBtn'); b.textContent='Önceki Klasöre Bağlan ('+h.name+')'; b.style.display='inline-block'; } }catch(e){}
-  await sunucuHazir; kayitModuGoster();
+  await sunucuHazir;
   refreshViews(); setStatus();
 }
 
