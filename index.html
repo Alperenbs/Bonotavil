@@ -540,7 +540,7 @@ function closeOverlayPanels(){
 // Başlığa tıklayınca: açık ekranları kapat, seçimleri sıfırla, en üste çık
 function anaEkran(){
   closeOverlayPanels(); backToHesap();
-  document.getElementById('panel-tanim')?.classList.remove('active');
+  ['panel-tanim','panel-param'].forEach(id=>document.getElementById(id)?.classList.remove('active'));
   selCur=null; selKym=null;
   document.querySelectorAll('.cur-pill').forEach(x=>x.classList.remove('sel'));
   document.getElementById('kymList').classList.add('hide');
@@ -563,7 +563,7 @@ function toggleCf(kind){
   closeOverlayPanels();
   if(isOpen){ backToHesap(); return; }
   document.getElementById('panel-hesap').classList.remove('active');
-  document.getElementById('panel-tanim')?.classList.remove('active');
+  ['panel-tanim','panel-param'].forEach(id=>document.getElementById(id)?.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
   p.style.display='block'; p.classList.add('active');
   document.getElementById(kind+'cfBtn').classList.add('on');
@@ -645,7 +645,7 @@ function toggleSis(){
   closeOverlayPanels();
   if(isOpen){ backToHesap(); return; }
   document.getElementById('panel-hesap').classList.remove('active');
-  document.getElementById('panel-tanim')?.classList.remove('active');
+  ['panel-tanim','panel-param'].forEach(id=>document.getElementById(id)?.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
   p.style.display='block'; p.classList.add('active');
   document.getElementById('sisBtn').classList.add('on');
@@ -793,7 +793,7 @@ function toggleBxt(){
     document.getElementById('panel-hesap').classList.add('active');
   } else {
     document.getElementById('panel-hesap').classList.remove('active');
-    document.getElementById('panel-tanim')?.classList.remove('active');
+    ['panel-tanim','panel-param'].forEach(id=>document.getElementById(id)?.classList.remove('active'));
     document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
     p.style.display='block'; p.classList.add('active');
     document.getElementById('bxtBtn').classList.add('on');
