@@ -7,7 +7,8 @@
 <title>Bono/Tahvil Getiri Hesaplama</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Yazı tipi sayfayı bekletmez: erişim engelliyse sayfa Segoe UI ile hemen açılır -->
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   :root{
     --bg:#eaecf1;
@@ -551,6 +552,7 @@ function kartSigdir(){
   for(let p=22; p>=11; p--){ v.forEach(e=>e.style.fontSize=p+'px'); if(v.every(e=>e.scrollWidth<=e.clientWidth)) break; }
 }
 window.addEventListener('resize', kartSigdir);
+if(document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', kartSigdir);   // yazı tipi sonradan gelirse
 
 // Tam kata denk gelen tutarda ondalık hata (örn. 224,9999999999) bir kademe eksik adet vermesin diye küçük pay
 function floorTo(n, step){ const x=n/step; return Math.floor(x + 1e-9 + x*1e-14)*step; }
