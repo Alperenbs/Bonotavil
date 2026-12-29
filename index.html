@@ -464,6 +464,7 @@ function selectCur(c){
   document.getElementById('kymAra').value='';
 }
 // Tür etiketi: TL İskontolu / TL|USD|EUR Sabit Kuponlu / USD|EUR Eurobond; renk sınıfı etiket ve şeritte ortak
+function ebAdi(k){ return k.type==='EUROBOND' && k.name && k.name!==k.isin ? k.name : ''; }   // Bloomberg adı (varsa)
 function turAd(k){
   if(k.type==='EUROBOND') return (k.ccy?k.ccy+' ':'')+'Eurobond';
   if(k.type==='ISKONTO') return (k.cur==='TL'?'TL':(k.ccy||'YP'))+' İskontolu';
@@ -635,7 +636,7 @@ function renderCf(kind){
     });
     const anapara = ADET;
     const tid = kind+'cf-'+gi;
-    const etiket = k.type==='EUROBOND' ? ' ('+k.ccy+') — '+k.name : k.type==='ISKONTO' ? ' (İskontolu)' : (k.ccy?' ('+k.ccy+')':'');
+    const etiket = k.type==='EUROBOND' ? ' ('+k.ccy+')'+(ebAdi(k)?' — '+ebAdi(k):'') : k.type==='ISKONTO' ? ' (İskontolu)' : (k.ccy?' ('+k.ccy+')':'');
     html += `<div class="cf-head">
       <span class="seclabel" style="margin:0;border:none;padding:0">${ad}${etiket}</span>
       <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this,'${tid}')">Kopyala</button>
@@ -847,7 +848,7 @@ function bxtSuggest(){
     .slice(0,20);
   if(!matches.length){ box.style.display='none'; bxtFindKym(); return; }
   box.innerHTML = matches.map(k=>{
-    const tname = turAd(k)+(k.type==='EUROBOND'?' · '+k.name:'');
+    const tname = turAd(k)+(ebAdi(k)?' · '+ebAdi(k):'');
     return `<div class="suggest-item" onclick="bxtPick('${k.isin}','${k.type}')">
       <div class="si-isin">${k.bank?k.bank+'-':''}${k.isin}</div>
       <div class="si-meta">${tname} · İtfa ${fmtDate(k.maturity)}</div>
@@ -882,7 +883,7 @@ function bxtFindKym(){
   document.getElementById('bxtBilesikLbl').textContent = !eb ? 'Yıllık Bileşik Getiri (%)'
     : (bxtKym.freq===1 ? '6 Aylık Eşdeğer Getiri — Equiv 2/Yr (%)' : 'Yıllık Eşdeğer Getiri — Equiv 1/Yr (%)');
   if(bxtKym){
-    const tname = eb ? `${turAd(bxtKym)} · ${bxtKym.name} · %${fmtNum(bxtKym.cpn,3)} ${bxtKym.freq===1?'yıllık':'6 aylık'} · ${bxtKym.dc}`
+    const tname = eb ? `${turAd(bxtKym)}${ebAdi(bxtKym)?' · '+ebAdi(bxtKym):''} · %${fmtNum(bxtKym.cpn,3)} ${bxtKym.freq===1?'yıllık':'6 aylık'} · ${bxtKym.dc}`
       : turAd(bxtKym);
     info.style.display='block';
     info.textContent = `${bxtKym.bank?bxtKym.bank+'-':''}${bxtKym.isin} · ${tname} · İtfa ${fmtDate(bxtKym.maturity)}`;

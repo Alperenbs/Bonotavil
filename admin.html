@@ -462,19 +462,15 @@
     </div>
     <div id="ebBlock" style="display:none">
       <div class="row">
-        <div class="field"><label>Kağıt Adı</label><input type="text" id="eAd" placeholder="örn. TURKEY 5.2 08/17/31"></div>
         <div class="field"><label>Döviz</label>
           <select id="eCcy" onchange="ebCcyDefaults()"><option value="USD">USD</option><option value="EUR">EUR</option></select></div>
+        <div class="field"><label>Gün Sayımı</label>
+          <select id="eDc"><option value="30/360">30/360 (ISMA)</option><option value="ACT/ACT">ACT/ACT (ICMA)</option></select></div>
       </div>
       <div class="row">
         <div class="field"><label>Kupon (%)</label><input type="text" inputmode="decimal" id="eCpn" placeholder="örn. 5,875"></div>
         <div class="field"><label>Kupon Sıklığı</label>
           <select id="eFreq"><option value="2">6 ayda bir (S/A)</option><option value="1">Yılda bir (Annual)</option></select></div>
-      </div>
-      <div class="row">
-        <div class="field"><label>Gün Sayımı</label>
-          <select id="eDc"><option value="30/360">30/360 (ISMA)</option><option value="ACT/ACT">ACT/ACT (ICMA)</option></select></div>
-        <div class="field"></div>
       </div>
       <div class="row">
         <div class="field"><label>Faiz Başlangıç (Interest Accrual Date)</label><input type="date" id="eAcc"></div>
@@ -671,8 +667,10 @@ function saveKym(){
   let wedWarnMsg = '';
   const t = document.getElementById('dType').value;
   if(t==='EUROBOND'){
-    const rec = ebRecord({isin:document.getElementById('dISIN').value.trim().toUpperCase(), bank:document.getElementById('dBank').value.trim(),
-      name:document.getElementById('eAd').value.trim(), ccy:document.getElementById('eCcy').value,
+    const isinEb = document.getElementById('dISIN').value.trim().toUpperCase();
+    const eskiEb = kymetler.find(k=>k.type==='EUROBOND' && k.isin===isinEb);   // kayıtlı ad varsa korunur, yoksa ad = ISIN
+    const rec = ebRecord({isin:isinEb, bank:document.getElementById('dBank').value.trim(),
+      name:eskiEb ? eskiEb.name : '', ccy:document.getElementById('eCcy').value,
       cpn:parseRate(document.getElementById('eCpn').value), freq:parseInt(document.getElementById('eFreq').value,10),
       dc:document.getElementById('eDc').value, maturity:document.getElementById('dMaturity').value,
       accrual:document.getElementById('eAcc').value, firstCpn:document.getElementById('eFirst').value});
@@ -681,7 +679,7 @@ function saveKym(){
     if(editingId!==null){ const idx=kymetler.findIndex(k=>k.id===editingId); kymetler[idx]={...rec, id:editingId}; }
     else ebUpsert(rec);
     save(); refreshViews(); resetForm();
-    alert('Eurobond kaydedildi: '+rec.name+(w?'\n\n⚠ '+w:''));
+    alert('Eurobond kaydedildi: '+(rec.bank?rec.bank+'-':'')+rec.isin+(w?'\n\n⚠ '+w:''));
     return;
   }
   const isin = document.getElementById('dISIN').value.trim();
@@ -737,7 +735,7 @@ function editKym(id){
   document.getElementById('couponRows').innerHTML='';
   (k.coupons||[]).forEach(c=> addCouponRow(c.date, c.rate));
   if(k.type==='EUROBOND'){
-    document.getElementById('eAd').value=k.name||''; document.getElementById('eCcy').value=k.ccy||'USD';
+    document.getElementById('eCcy').value=k.ccy||'USD';
     document.getElementById('eCpn').value=String(k.cpn).replace('.',','); document.getElementById('eFreq').value=String(k.freq);
     document.getElementById('eDc').value=k.dc; document.getElementById('eAcc').value=k.accrual||''; document.getElementById('eFirst').value=k.firstCpn||'';
   }
@@ -812,7 +810,7 @@ function importList(){
 }
 function resetForm(){
   editingId = null;
-  ['dISIN','dBank','dStart','dMaturity','eAd','eCpn','eAcc','eFirst'].forEach(i=>document.getElementById(i).value='');
+  ['dISIN','dBank','dStart','dMaturity','eCpn','eAcc','eFirst'].forEach(i=>document.getElementById(i).value='');
   document.getElementById('couponRows').innerHTML='';
   document.getElementById('saveBtn').textContent = 'Kıymeti Kaydet';
   document.getElementById('cancelBtn').style.display='none';
@@ -837,7 +835,7 @@ function renderDefs(){
     else items.forEach(k=>{
       html += `<div class="list-item">
         <div>
-          <div class="li-main"><span class="badge ${turRenk(k)}">${turAd(k)}</span> &nbsp;${cleanName(k.name)}</div>
+          <div class="li-main"><span class="badge ${turRenk(k)}">${turAd(k)}</span> &nbsp;${k.isin||cleanName(k.name)}</div>
           <div class="li-sub">${tp==='EUROBOND'
             ? `ISIN ${k.isin} · Banka ${k.bank||'—'} · ${k.ccy} · %${fmtNum(k.cpn,3)} · ${k.freq===1?'Yıllık':'6 aylık'} · ${k.dc} · Vade ${fmtDate(k.maturity)} · Faiz başl. ${fmtDate(k.accrual)} · İlk kupon ${fmtDate(k.firstCpn)}`
             : `ISIN ${k.isin||'—'} · Banka ${k.bank||'—'} · İtfa ${fmtDate(k.maturity)} ${k.coupons&&k.coupons.length?('· '+k.coupons.length+' kupon'):''}`}</div>
@@ -883,6 +881,7 @@ function selectCur(c){
   document.getElementById('kymAra').value='';
 }
 // Tür etiketi: TL İskontolu / TL|USD|EUR Sabit Kuponlu / USD|EUR Eurobond; renk sınıfı etiket ve şeritte ortak
+function ebAdi(k){ return k.type==='EUROBOND' && k.name && k.name!==k.isin ? k.name : ''; }   // Bloomberg adı (varsa)
 function turAd(k){
   if(k.type==='EUROBOND') return (k.ccy?k.ccy+' ':'')+'Eurobond';
   if(k.type==='ISKONTO') return (k.cur==='TL'?'TL':(k.ccy||'YP'))+' İskontolu';
@@ -1215,7 +1214,7 @@ function renderCf(kind){
     });
     const anapara = ADET;
     const tid = kind+'cf-'+gi;
-    const etiket = k.type==='EUROBOND' ? ' ('+k.ccy+') — '+k.name : k.type==='ISKONTO' ? ' (İskontolu)' : (k.ccy?' ('+k.ccy+')':'');
+    const etiket = k.type==='EUROBOND' ? ' ('+k.ccy+')'+(ebAdi(k)?' — '+ebAdi(k):'') : k.type==='ISKONTO' ? ' (İskontolu)' : (k.ccy?' ('+k.ccy+')':'');
     html += `<div class="cf-head">
       <span class="seclabel" style="margin:0;border:none;padding:0">${ad}${etiket}</span>
       <button class="btn ghost" style="padding:7px 14px;font-size:11px" onclick="copyCashflow(this,'${tid}')">Kopyala</button>
@@ -1427,7 +1426,7 @@ function bxtSuggest(){
     .slice(0,20);
   if(!matches.length){ box.style.display='none'; bxtFindKym(); return; }
   box.innerHTML = matches.map(k=>{
-    const tname = turAd(k)+(k.type==='EUROBOND'?' · '+k.name:'');
+    const tname = turAd(k)+(ebAdi(k)?' · '+ebAdi(k):'');
     return `<div class="suggest-item" onclick="bxtPick('${k.isin}','${k.type}')">
       <div class="si-isin">${k.bank?k.bank+'-':''}${k.isin}</div>
       <div class="si-meta">${tname} · İtfa ${fmtDate(k.maturity)}</div>
@@ -1462,7 +1461,7 @@ function bxtFindKym(){
   document.getElementById('bxtBilesikLbl').textContent = !eb ? 'Yıllık Bileşik Getiri (%)'
     : (bxtKym.freq===1 ? '6 Aylık Eşdeğer Getiri — Equiv 2/Yr (%)' : 'Yıllık Eşdeğer Getiri — Equiv 1/Yr (%)');
   if(bxtKym){
-    const tname = eb ? `${turAd(bxtKym)} · ${bxtKym.name} · %${fmtNum(bxtKym.cpn,3)} ${bxtKym.freq===1?'yıllık':'6 aylık'} · ${bxtKym.dc}`
+    const tname = eb ? `${turAd(bxtKym)}${ebAdi(bxtKym)?' · '+ebAdi(bxtKym):''} · %${fmtNum(bxtKym.cpn,3)} ${bxtKym.freq===1?'yıllık':'6 aylık'} · ${bxtKym.dc}`
       : turAd(bxtKym);
     info.style.display='block';
     info.textContent = `${bxtKym.bank?bxtKym.bank+'-':''}${bxtKym.isin} · ${tname} · İtfa ${fmtDate(bxtKym.maturity)}`;
