@@ -7,7 +7,7 @@
 <title>Bono/Tahvil Getiri Hesaplama</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#eaecf1;
@@ -26,11 +26,11 @@
     --yp:#1565a8;
     --danger:#c0392b;
     --win:#1a7a4c;
-    /* Yazı tipleri: metin IBM Plex Sans, rakamlar IBM Plex Mono (Google erişilemezse Windows yazılarına düşer) */
+    /* Yazı tipleri: metin ve rakamlar IBM Plex Sans (Google erişilemezse Windows yazılarına düşer) */
     --f-text:'IBM Plex Sans','Segoe UI',system-ui,-apple-system,sans-serif;
-    --f-num:'IBM Plex Mono',Consolas,'Cascadia Mono',Menlo,monospace;
+    --f-num:var(--f-text);
   }
-  /* Rakam alanları mono */
+  /* Rakam alanları: eşit genişlikte rakam, sütunlar hizalı kalır */
   input,select,td.num,th.num,.scard .v,.li-main,.si-isin,.mono,#bxtInfo,#ebcfWrap td,#cfTable td:nth-child(2),
   .tlcf-t td:nth-child(2),.ypcf-t td:nth-child(2),.ebcf-t td:nth-child(2){font-family:var(--f-num);font-variant-numeric:tabular-nums}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -118,13 +118,13 @@
   .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:13px;margin:22px 0}
   .scard{border:1px solid var(--line);background:var(--card);padding:15px 14px;min-width:0}
   .scard .k{font-size:12px;letter-spacing:0;color:var(--muted);font-weight:600}
-  .scard .v{font-size:19px;line-height:30px;white-space:nowrap;font-weight:700;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--accent)}
+  .scard .v{font-size:22px;line-height:30px;white-space:nowrap;font-weight:700;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--accent)}
   .scard.win .v{color:var(--win)}
   /* getiri kartı: başlık gibi lacivert zemin, altın çerçeve */
   .scard.yield{border:2px solid var(--altin);background:var(--purple);padding:14px 13px}
   .scard.yield .k{color:rgba(255,255,255,.82)}
   .scard.yield .v{color:#f0cf7a;font-size:26px}
-  .scard .v small{font-size:11px;font-weight:600;color:var(--muted);margin-left:-4px}
+  .scard .v small{font-size:11px;font-weight:600;color:var(--muted);margin-left:0}
   /* hesaplama girdileri tek satır */
   #girdiRow input{height:44px}
   #girdiRow{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
@@ -528,7 +528,7 @@ function pickKym(id,el){
 // Sonuç kartları: çok büyük tutarlarda yazıyı karta sığana kadar küçült (TL alt satıra düşmesin)
 function kartSigdir(){
   const v=[...document.querySelectorAll('#result .scard:not(.yield) .v')];
-  for(let p=19; p>=11; p--){ v.forEach(e=>e.style.fontSize=p+'px'); if(v.every(e=>e.scrollWidth<=e.clientWidth)) break; }
+  for(let p=22; p>=11; p--){ v.forEach(e=>e.style.fontSize=p+'px'); if(v.every(e=>e.scrollWidth<=e.clientWidth)) break; }
 }
 window.addEventListener('resize', kartSigdir);
 
