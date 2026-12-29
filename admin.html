@@ -24,6 +24,8 @@
     --muted:#5b6675;
     --tl:#0a2a66;
     --yp:#1565a8;
+    --usd:#1a7a4c;     /* USD kağıtlar: etiket ve şerit */
+    --eur:#1565a8;     /* EUR kağıtlar: etiket ve şerit */
     --danger:#c0392b;
     --win:#1a7a4c;
     /* Yazı tipleri: metin ve rakamlar IBM Plex Sans (Google erişilemezse Windows yazılarına düşer) */
@@ -143,10 +145,17 @@
   .li-main{font-weight:600;font-size:15px;color:var(--accent)}
   .li-sub{font-size:12.5px;color:var(--muted);margin-top:3px}
   .li-date{font-size:12.5px;color:var(--purple);margin-top:4px;font-weight:600}
-  /* kağıt kartlarındaki yazılar bir tık dolgun */
+  /* kağıt kartları: solda tür rengi şeridi, itfa tarihi ve VKG sağda; yazılar bir tık dolgun */
+  #kymItems .list-item{border-left:5px solid var(--serit,var(--purple));gap:16px}
+  #kymItems .list-item.isk{--serit:var(--altin)}
+  #kymItems .list-item.usd{--serit:var(--usd)}
+  #kymItems .list-item.eur{--serit:var(--eur)}
   #kymItems .li-main,#kymItems .li-date{-webkit-text-stroke:.25px currentColor}
-  #kymItems .li-main .badge{-webkit-text-stroke:0}
-  #kymItems .li-sub{font-weight:500}
+  #kymItems .li-main .badge{-webkit-text-stroke:0;margin-right:8px;vertical-align:1px}
+  #kymItems .li-sub{font-weight:500;margin-top:5px}
+  #kymItems .li-sag{text-align:right;white-space:nowrap}
+  #kymItems .li-date{font-size:14px;margin-top:0}
+  @media(max-width:600px){#kymItems .list-item{flex-direction:column;align-items:flex-start;gap:4px}#kymItems .li-sag{text-align:left;display:flex;gap:10px;align-items:baseline}#kymItems .li-sag .li-sub{margin:0}}
   .card-box{border:1px solid var(--line);background:var(--card);padding:18px;margin-bottom:18px}
   .cf-head{display:flex;align-items:center;justify-content:space-between;margin:26px 0 10px}
   .sis-sek{font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:.4px;padding:9px 22px;cursor:pointer;
@@ -155,6 +164,8 @@
   .sis-sek.on{background:var(--purple);color:#fff}
   #bxtBtn.on,#ypcfBtn.on,#tlcfBtn.on,#ebcfBtn.on,#sisBtn.on{background:var(--gold)}
   .badge.eb{color:#7a3e9d}
+  .badge.usd{color:var(--usd)}
+  .badge.eur{color:var(--eur)}
   .hdr-btns{display:flex;gap:8px;flex-wrap:wrap}
   .hdr-btn{display:flex;flex-direction:column;align-items:center;line-height:1.25;padding:7px 14px}
   .hdr-btn b{font-size:14px;font-weight:800;letter-spacing:.5px}
@@ -820,7 +831,6 @@ function delKym(id){
 function renderDefs(){
   const groups = {TL_KUPON:'defTL', YP_KUPON:'defYP', ISKONTO:'defISK', EUROBOND:'defEB'};
   const titles = {TL_KUPON:'TL Sabit Kuponlu', YP_KUPON:'YP Sabit Kuponlu', ISKONTO:'İskontolu', EUROBOND:'Eurobond'};
-  const badges = {TL_KUPON:'tl', YP_KUPON:'yp', ISKONTO:'isk', EUROBOND:'eb'};
   for(const [tp,div] of Object.entries(groups)){
     const items = kymetler.filter(k=>k.type===tp);
     if(tp==='EUROBOND') items.sort((a,b)=> (a.ccy+a.maturity).localeCompare(b.ccy+b.maturity));
@@ -829,7 +839,7 @@ function renderDefs(){
     else items.forEach(k=>{
       html += `<div class="list-item">
         <div>
-          <div class="li-main"><span class="badge ${badges[tp]}">${titles[tp]}</span> &nbsp;${displayName(k)}</div>
+          <div class="li-main"><span class="badge ${turRenk(k)}">${turAd(k)}</span> &nbsp;${cleanName(k.name)}</div>
           <div class="li-sub">${tp==='EUROBOND'
             ? `ISIN ${k.isin} · Banka ${k.bank||'—'} · ${k.ccy} · %${fmtNum(k.cpn,3)} · ${k.freq===1?'Yıllık':'6 aylık'} · ${k.dc} · Vade ${fmtDate(k.maturity)} · Faiz başl. ${fmtDate(k.accrual)} · İlk kupon ${fmtDate(k.firstCpn)}`
             : `ISIN ${k.isin||'—'} · Banka ${k.bank||'—'} · İtfa ${fmtDate(k.maturity)} ${k.coupons&&k.coupons.length?('· '+k.coupons.length+' kupon'):''}`}</div>
@@ -862,22 +872,31 @@ function selectCur(c){
   document.getElementById('kymListLabel').textContent = (c==='EB'?'Eurobond':c)+' Kıymet Seçin';
   if(!list.length){ box.innerHTML=`<div class="empty">${c==='EB'?'Tanımlı eurobond yok':'Bu para biriminde'} tanımlı kıymet yok. Önce "Kıymet Tanımı" sekmesinden ekleyin.</div>`; }
   else box.innerHTML = list.map(k=>{
-    const eb = k.type==='EUROBOND';
-    const b = eb?'eb':(k.type==='ISKONTO'?'isk':(k.cur==='TL'?'tl':'yp'));
-    const tname = eb?'Eurobond':(k.type==='ISKONTO'?'İskontolu':(k.cur==='TL'?'TL Sabit Kuponlu':'YP Sabit Kuponlu'));
+    const b = turRenk(k), tname = turAd(k);
     const ara = [k.bank||'', k.isin||'', k.name||''].join(' ').toUpperCase();
-    return `<div class="list-item" data-ara="${ara}" onclick="pickKym(${k.id},this)">
-      <div><div class="li-main"><span class="badge ${b}">${tname}</span> &nbsp;${k.bank?k.bank+'-':''}${k.isin||cleanName(k.name)}${k.ccy?' ('+k.ccy+')':''} - ${fmtDate(k.maturity)}</div>
-      <div class="li-sub">${kymAltBilgi(k)}</div>
-      <div class="li-date">İtfa Tarihi: ${fmtDate(k.maturity)} <span style="font-weight:500;color:var(--muted)">· VKG ${vkg(k.maturity)}</span></div></div>
+    return `<div class="list-item ${b}" data-ara="${ara}" onclick="pickKym(${k.id},this)">
+      <div><div class="li-main"><span class="badge ${b}">${tname}</span>${k.bank?k.bank+'-':''}${k.isin||cleanName(k.name)}</div>
+      <div class="li-sub">${kymAltBilgi(k)}</div></div>
+      <div class="li-sag"><div class="li-date">İtfa Tarihi: ${fmtDate(k.maturity)}</div>
+      <div class="li-sub">VKG ${vkg(k.maturity)}</div></div>
     </div>`;
   }).join('');
   document.getElementById('kymList').classList.remove('hide');
   document.getElementById('kymAra').value='';
 }
-// Başlıklarda: banka kodu-ISIN (döviz) - vade  (liste satırıyla aynı)
+// Tür etiketi: İskontolu / TL|USD|EUR Sabit Kuponlu / USD|EUR Eurobond; renk sınıfı etiket ve şeritte ortak
+function turAd(k){
+  if(k.type==='EUROBOND') return (k.ccy?k.ccy+' ':'')+'Eurobond';
+  if(k.type==='ISKONTO') return 'İskontolu';
+  return (k.cur==='TL'?'TL':(k.ccy||'YP'))+' Sabit Kuponlu';
+}
+function turRenk(k){
+  if(k.type==='ISKONTO') return 'isk';
+  return k.ccy==='EUR' ? 'eur' : k.ccy==='USD' ? 'usd' : k.type==='EUROBOND' ? 'eb' : k.cur==='TL' ? 'tl' : 'yp';
+}
+// Başlıklarda: banka kodu-ISIN - vade
 function kymBaslik(k){
-  return `${k.bank?k.bank+'-':''}${k.isin||cleanName(k.name)}${k.ccy?' ('+k.ccy+')':''} - ${fmtDate(k.maturity)}`;
+  return `${k.bank?k.bank+'-':''}${k.isin||cleanName(k.name)} - ${fmtDate(k.maturity)}`;
 }
 // Bugünden vadeye kalan takvim günü (VKG)
 function vkg(vade){
@@ -1410,9 +1429,9 @@ function bxtSuggest(){
     .slice(0,20);
   if(!matches.length){ box.style.display='none'; bxtFindKym(); return; }
   box.innerHTML = matches.map(k=>{
-    const tname = k.type==='EUROBOND'?('Eurobond · '+k.name):k.type==='ISKONTO'?'İskontolu':(k.cur==='TL'?'TL Sabit Kuponlu':'YP Sabit Kuponlu');
+    const tname = turAd(k)+(k.type==='EUROBOND'?' · '+k.name:'');
     return `<div class="suggest-item" onclick="bxtPick('${k.isin}','${k.type}')">
-      <div class="si-isin">${k.bank?k.bank+'-':''}${k.isin}${k.ccy?' ('+k.ccy+')':''}</div>
+      <div class="si-isin">${k.bank?k.bank+'-':''}${k.isin}</div>
       <div class="si-meta">${tname} · İtfa ${fmtDate(k.maturity)}</div>
     </div>`;
   }).join('');
@@ -1445,10 +1464,10 @@ function bxtFindKym(){
   document.getElementById('bxtBilesikLbl').textContent = !eb ? 'Yıllık Bileşik Getiri (%)'
     : (bxtKym.freq===1 ? '6 Aylık Eşdeğer Getiri — Equiv 2/Yr (%)' : 'Yıllık Eşdeğer Getiri — Equiv 1/Yr (%)');
   if(bxtKym){
-    const tname = eb ? `Eurobond · ${bxtKym.name} · %${fmtNum(bxtKym.cpn,3)} ${bxtKym.freq===1?'yıllık':'6 aylık'} · ${bxtKym.dc}`
-      : bxtKym.type==='ISKONTO'?'İskontolu':(bxtKym.cur==='TL'?'TL Sabit Kuponlu':'YP Sabit Kuponlu');
+    const tname = eb ? `${turAd(bxtKym)} · ${bxtKym.name} · %${fmtNum(bxtKym.cpn,3)} ${bxtKym.freq===1?'yıllık':'6 aylık'} · ${bxtKym.dc}`
+      : turAd(bxtKym);
     info.style.display='block';
-    info.textContent = `${bxtKym.bank?bxtKym.bank+'-':''}${bxtKym.isin}${bxtKym.ccy?' ('+bxtKym.ccy+')':''} · ${tname} · İtfa ${fmtDate(bxtKym.maturity)}`;
+    info.textContent = `${bxtKym.bank?bxtKym.bank+'-':''}${bxtKym.isin} · ${tname} · İtfa ${fmtDate(bxtKym.maturity)}`;
     bxtRecalc('kod');
   } else {
     info.style.display='block'; info.textContent='Kıymet bulunamadı.';
