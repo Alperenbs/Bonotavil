@@ -946,7 +946,8 @@ function pickKym(id,el){
   }, 80);
 }
 
-function floorTo(n, step){ return Math.floor(n/step)*step; }
+// Tam kata denk gelen tutarda ondalık hata (örn. 224,9999999999) bir kademe eksik adet vermesin diye küçük pay
+function floorTo(n, step){ const x=n/step; return Math.floor(x + 1e-9 + x*1e-14)*step; }
 
 
 /* ============ YÖNETİCİ: GİRİŞ ============
@@ -2044,7 +2045,8 @@ function copyCashflow(btn, tableId){
     navigator.clipboard.writeText(tsv).then(okMsg).catch(()=>alert('Kopyalanamadı.'));
   }
 }
-function fmtNum(n,dec){ return Number(n).toLocaleString('tr-TR',{minimumFractionDigits:dec,maximumFractionDigits:dec}); }
+// 309,22499999999997 gibi ondalık hatayı temizler, yarım kuruş doğru (yukarı) yuvarlanır
+function fmtNum(n,dec){ return Number(Number(Number(n).toFixed(6)).toPrecision(14)).toLocaleString('tr-TR',{minimumFractionDigits:dec,maximumFractionDigits:dec}); }
 function fmtDate(d){ if(!d) return '—'; const x=new Date(d); return x.toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric'}); }
 
 /* init */
