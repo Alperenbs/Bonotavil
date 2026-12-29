@@ -217,7 +217,7 @@
   </header>
   <div id="listeUyari" role="alert">
     <div><b>Kıymet listesi alınamadı</b>
-      <p>data.json okunamadı. Liste gelene kadar tanımlama ve kayıt kapalı, sunucudaki liste korunur.</p>
+      <p>data.json okunamadı. Liste gelene kadar kayıt kapalı. Dosya kaybolduysa: Kıymet Tanımı → Dosyadan Yükle, sonra Kaydet.</p>
     </div>
     <button class="btn ghost" onclick="tekrarDene(this)">Tekrar Dene</button>
   </div>
@@ -775,6 +775,7 @@ function editKym(id){
 }
 
 function downloadData(){
+  if(listeDurum!=='tamam'){ alert('Kıymet listesi okunamadı, indirilecek liste yok.'); return; }
   const clean = _clean(kymetler);
   const blob = new Blob([JSON.stringify(clean, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
@@ -786,6 +787,18 @@ function downloadData(){
   msg.textContent = '✓ '+clean.length+' kıymet indirildi (data.json)';
   msg.style.color = 'var(--win)';
 }
+// Yedekten yükleme: liste uygunsa kullanır ve (data.json kaybolduysa) kayıt kilidini açar
+function listeUygunMu(arr){
+  if(!Array.isArray(arr) || !arr.length){ alert('Beklenen biçim bir kıymet listesi değil.'); return false; }
+  if(!arr.every(k=>k && k.type && k.cur && k.isin && k.maturity)){ alert('Listede ISIN, tür ya da vadesi eksik kıymet var; yüklenmedi.'); return false; }
+  return true;
+}
+function yedekListeyiAl(arr){
+  kymetler = _clean(arr);
+  if(listeDurum!=='tamam') veriKaynagi='yedekten yüklendi';
+  listeDurum='tamam'; document.body.classList.remove('liste-yok');
+  save(); refreshViews();
+}
 function loadFromFile(input){
   const f = input.files && input.files[0];
   if(!f) return;
@@ -793,10 +806,9 @@ function loadFromFile(input){
   reader.onload = (e)=>{
     let arr;
     try{ arr = JSON.parse(e.target.result); }catch(err){ alert('Dosya geçerli değil (JSON hatası): '+err.message); return; }
-    if(!Array.isArray(arr)){ alert('Beklenen biçim bir liste değil.'); return; }
+    if(!listeUygunMu(arr)){ input.value=''; return; }
     if(!confirm(arr.length+' kıymet yüklenecek. Mevcut liste bununla değiştirilsin mi?')) { input.value=''; return; }
-    kymetler = _clean(arr);
-    save(); refreshViews();
+    yedekListeyiAl(arr);
     const msg = document.getElementById('exportMsg');
     msg.textContent = '✓ '+arr.length+' kıymet yüklendi — yayına almak için Kaydet';
     msg.style.color = 'var(--win)';
@@ -830,10 +842,9 @@ function importList(){
   if(!raw){ alert('Önce metni yapıştırın.'); return; }
   let arr;
   try{ arr = JSON.parse(raw); }catch(e){ alert('Metin geçerli değil (JSON hatası): '+e.message); return; }
-  if(!Array.isArray(arr)){ alert('Beklenen biçim bir liste değil.'); return; }
+  if(!listeUygunMu(arr)) return;
   if(!confirm(arr.length+' kıymet yüklenecek. Mevcut liste bununla değiştirilsin mi?')) return;
-  kymetler = _clean(arr);
-  save(); refreshViews();
+  yedekListeyiAl(arr);
   alert('Liste yüklendi: '+arr.length+' kıymet. Yayına almak için Kaydet.');
 }
 function resetForm(){
