@@ -903,7 +903,7 @@ function vkg(vade){
 // Listede gri alt satır: kupon oranı ve sıklığı / iskontolu
 function kymAltBilgi(k){
   if(k.type==='EUROBOND') return `%${fmtNum(k.cpn,3)} kupon · ${k.freq===1?'yıllık':'6 aylık'}`;
-  if(k.type==='ISKONTO') return 'İskontolu (kuponsuz)';
+  if(k.type==='ISKONTO') return 'Kuponsuz';
   const bugun=new Date(); bugun.setHours(0,0,0,0);
   const cs=(k.coupons||[]).slice().sort((a,b)=>new Date(a.date)-new Date(b.date));
   if(!cs.length) return '';
@@ -911,8 +911,7 @@ function kymAltBilgi(k){
   let sik='6 aylık';
   if(cs.length>1){ const g=(new Date(cs[cs.length-1].date)-new Date(cs[0].date))/864e5/(cs.length-1);
     sik = g>300 ? 'yıllık' : (g<120 ? '3 aylık' : '6 aylık'); }
-  const kalan = cs.filter(c=>new Date(c.date+'T00:00:00')>bugun).length;
-  return `%${fmtNum(sonraki.rate,2)} kupon (dönemlik) · ${sik} · ${kalan} kupon kaldı`;
+  return `%${fmtNum(sonraki.rate,2)} kupon (dönemlik) · ${sik}`;
 }
 // Kıymet listesinde banka kodu / ISIN / ad ile süz
 function kymFiltre(){
