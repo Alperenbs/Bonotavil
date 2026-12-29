@@ -24,8 +24,6 @@
     --muted:#5b6675;
     --tl:#0a2a66;
     --yp:#1565a8;
-    --usd:#1a7a4c;     /* USD kağıtlar: etiket ve şerit */
-    --eur:#1565a8;     /* EUR kağıtlar: etiket ve şerit */
     --danger:#c0392b;
     --win:#1a7a4c;
     /* Yazı tipleri: metin ve rakamlar IBM Plex Sans (Google erişilemezse Windows yazılarına düşer) */
@@ -147,9 +145,7 @@
   .li-date{font-size:12.5px;color:var(--purple);margin-top:4px;font-weight:600}
   /* kağıt kartları: solda tür rengi şeridi, itfa tarihi ve VKG sağda; yazılar bir tık dolgun */
   #kymItems .list-item{border-left:5px solid var(--serit,var(--purple));gap:16px}
-  #kymItems .list-item.isk{--serit:var(--altin)}
-  #kymItems .list-item.usd{--serit:var(--usd)}
-  #kymItems .list-item.eur{--serit:var(--eur)}
+  #kymItems .list-item.isk,#kymItems .list-item.eur{--serit:var(--altin)}
   #kymItems .li-main,#kymItems .li-date{-webkit-text-stroke:.25px currentColor}
   #kymItems .li-main .badge{-webkit-text-stroke:0;margin-right:8px;vertical-align:1px}
   #kymItems .li-sub{font-weight:500;margin-top:5px}
@@ -164,8 +160,9 @@
   .sis-sek.on{background:var(--purple);color:#fff}
   #bxtBtn.on,#ypcfBtn.on,#tlcfBtn.on,#ebcfBtn.on,#sisBtn.on{background:var(--gold)}
   .badge.eb{color:#7a3e9d}
-  .badge.usd{color:var(--usd)}
-  .badge.eur{color:var(--eur)}
+  /* USD, TL kuponluyla aynı lacivert; EUR, iskontoluyla aynı altın */
+  .badge.usd{color:var(--accent)}
+  .badge.eur{color:var(--gold)}
   .hdr-btns{display:flex;gap:8px;flex-wrap:wrap}
   .hdr-btn{display:flex;flex-direction:column;align-items:center;line-height:1.25;padding:7px 14px}
   .hdr-btn b{font-size:14px;font-weight:800;letter-spacing:.5px}
@@ -465,10 +462,10 @@ function selectCur(c){
   document.getElementById('kymList').classList.remove('hide');
   document.getElementById('kymAra').value='';
 }
-// Tür etiketi: İskontolu / TL|USD|EUR Sabit Kuponlu / USD|EUR Eurobond; renk sınıfı etiket ve şeritte ortak
+// Tür etiketi: TL İskontolu / TL|USD|EUR Sabit Kuponlu / USD|EUR Eurobond; renk sınıfı etiket ve şeritte ortak
 function turAd(k){
   if(k.type==='EUROBOND') return (k.ccy?k.ccy+' ':'')+'Eurobond';
-  if(k.type==='ISKONTO') return 'İskontolu';
+  if(k.type==='ISKONTO') return (k.cur==='TL'?'TL':(k.ccy||'YP'))+' İskontolu';
   return (k.cur==='TL'?'TL':(k.ccy||'YP'))+' Sabit Kuponlu';
 }
 function turRenk(k){
