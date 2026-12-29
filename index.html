@@ -1488,11 +1488,19 @@ function copyCashflow(btn, tableId){
       'text/html': new Blob([htmlTable], {type:'text/html'})
     });
     navigator.clipboard.write([item]).then(okMsg).catch(()=>{
-      navigator.clipboard.writeText(tsv).then(okMsg).catch(()=>alert('Kopyalanamadı.'));
+      if(panoyaYaz(tsv, htmlTable)) okMsg(); else alert('Kopyalanamadı.');
     });
-  } else {
-    navigator.clipboard.writeText(tsv).then(okMsg).catch(()=>alert('Kopyalanamadı.'));
-  }
+  } else if(panoyaYaz(tsv, htmlTable)) okMsg();
+  else alert('Kopyalanamadı.');
+}
+// HTTPS yoksa tarayıcı navigator.clipboard'u kapatır; bu yol HTTP'de de çalışır (tablo biçimi korunur)
+function panoyaYaz(metin, html){
+  let yazildi = false;
+  const f = e=>{ e.preventDefault(); e.stopImmediatePropagation(); e.clipboardData.setData('text/plain', metin); if(html) e.clipboardData.setData('text/html', html); yazildi = true; };
+  document.addEventListener('copy', f, true);
+  try{ document.execCommand('copy'); }catch(e){}
+  document.removeEventListener('copy', f, true);
+  return yazildi;
 }
 // 309,22499999999997 gibi ondalık hatayı temizler, yarım kuruş doğru (yukarı) yuvarlanır
 function fmtNum(n,dec){ return Number(Number(Number(n).toFixed(6)).toPrecision(14)).toLocaleString('tr-TR',{minimumFractionDigits:dec,maximumFractionDigits:dec}); }
