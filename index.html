@@ -143,6 +143,10 @@
   .li-main{font-weight:600;font-size:15px;color:var(--accent)}
   .li-sub{font-size:12.5px;color:var(--muted);margin-top:3px}
   .li-date{font-size:12.5px;color:var(--purple);margin-top:4px;font-weight:600}
+  /* kağıt kartlarındaki yazılar bir tık dolgun */
+  #kymItems .li-main,#kymItems .li-date{-webkit-text-stroke:.25px currentColor}
+  #kymItems .li-main .badge{-webkit-text-stroke:0}
+  #kymItems .li-sub{font-weight:500}
   .card-box{border:1px solid var(--line);background:var(--card);padding:18px;margin-bottom:18px}
   .cf-head{display:flex;align-items:center;justify-content:space-between;margin:26px 0 10px}
   .sis-sek{font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:.4px;padding:9px 22px;cursor:pointer;
@@ -462,7 +466,7 @@ function vkg(vade){
 }
 // Listede gri alt satır: kupon oranı ve sıklığı / iskontolu
 function kymAltBilgi(k){
-  if(k.type==='EUROBOND') return `${k.name} · %${fmtNum(k.cpn,3)} kupon · ${k.freq===1?'yıllık':'6 aylık'}`;
+  if(k.type==='EUROBOND') return `%${fmtNum(k.cpn,3)} kupon · ${k.freq===1?'yıllık':'6 aylık'}`;
   if(k.type==='ISKONTO') return 'İskontolu (kuponsuz)';
   const bugun=new Date(); bugun.setHours(0,0,0,0);
   const cs=(k.coupons||[]).slice().sort((a,b)=>new Date(a.date)-new Date(b.date));
