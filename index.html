@@ -116,14 +116,19 @@
   .badge.isk{color:var(--gold)}
   /* summary cards */
   .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:13px;margin:22px 0}
-  .scard{border:1px solid var(--line);background:var(--card);padding:17px}
+  .scard{border:1px solid var(--line);background:var(--card);padding:15px 14px;min-width:0}
   .scard .k{font-size:12px;letter-spacing:0;color:var(--muted);font-weight:600}
-  .scard .v{font-size:23px;font-weight:700;margin-top:7px;font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--accent)}
-  .scard.win{border-color:var(--win)}
+  .scard .v{font-size:19px;line-height:30px;white-space:nowrap;font-weight:700;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--accent)}
   .scard.win .v{color:var(--win)}
-  .scard.yield{border-color:var(--purple);background:var(--purple-l)}
-  .scard.yield .v{color:var(--gold)}
-  .scard .v small{font-size:13px;font-weight:600;color:var(--muted)}
+  /* getiri kartı: başlık gibi lacivert zemin, altın çerçeve */
+  .scard.yield{border:2px solid var(--altin);background:var(--purple);padding:14px 13px}
+  .scard.yield .k{color:rgba(255,255,255,.82)}
+  .scard.yield .v{color:#f0cf7a;font-size:26px}
+  .scard .v small{font-size:11px;font-weight:600;color:var(--muted);margin-left:-4px}
+  /* hesaplama girdileri tek satır */
+  #girdiRow input{height:44px}
+  #girdiRow{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  @media(max-width:600px){#girdiRow{grid-auto-flow:row}}
   .note{font-size:12px;color:var(--muted);margin-top:7px}
   .empty{padding:36px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line);background:var(--card)}
   .seclabel{font-size:16px;letter-spacing:0;color:var(--purple);font-weight:700;margin:28px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
@@ -354,14 +359,11 @@
     <div id="calcForm" class="hide">
       <div class="card-box">
       <div class="seclabel" style="margin-top:0">Hesaplama Girdileri — <span id="selKymName"></span></div>
-      <div class="row">
-        <div class="field">
+      <div class="row" id="girdiRow">
+        <div class="field" style="order:-2">
           <label>Valör Tarihi</label>
           <input type="date" id="inValor" oninput="onValorChange()">
         </div>
-        <div class="field"></div>
-      </div>
-      <div class="row">
         <div class="field">
           <label>Kirli Fiyat</label>
           <input type="text" inputmode="decimal" id="inFiyat" oninput="onFiyatInput()" placeholder="örn. 100,250">
@@ -374,13 +376,10 @@
           <label>Tutar (<span id="curLabel">TL</span>)</label>
           <input type="text" inputmode="decimal" id="inTutar" oninput="formatTutar(this)" placeholder="örn. 1.000.000">
         </div>
-      </div>
-      <div class="row" id="tutarRowAlt" style="display:none">
-        <div class="field">
+        <div class="field" id="tutarRowAlt" style="display:none">
           <label>Tutar (<span id="curLabel2">TL</span>)</label>
           <input type="text" inputmode="decimal" id="inTutarAlt" oninput="formatTutar(this)" placeholder="örn. 1.000.000">
         </div>
-        <div class="field"></div>
       </div>
       <button class="btn" onclick="hesapla()">Hesapla</button>
       </div>
@@ -500,11 +499,11 @@ function pickKym(id,el){
   document.getElementById('curLabel2').textContent = selKym.ccy || selKym.cur;
   // fiyat placeholder: YP DİBS için ~1001,25, diğerleri için ~100,250
   document.getElementById('inFiyat').placeholder = (selKym.type==='YP_KUPON'||selKym.type==='EUROBOND') ? 'örn. 1001,25' : 'örn. 100,250';
-  // İskontolu: fiyat + getiri yan yana, tutar alt satırda; diğerleri: fiyat + tutar yan yana
+  // Tek satır — iskontolu: valör, getiri, fiyat, tutar; diğerleri: valör, fiyat, tutar
   const isk = (selKym.type==='ISKONTO');
   document.getElementById('getiriField').style.display = isk ? 'block' : 'none';
   document.getElementById('tutarField').style.display = isk ? 'none' : 'block';
-  document.getElementById('tutarRowAlt').style.display = isk ? 'grid' : 'none';
+  document.getElementById('tutarRowAlt').style.display = isk ? 'block' : 'none';
   // alanları temizle
   document.getElementById('inFiyat').value='';
   document.getElementById('inGetiri').value='';
@@ -525,6 +524,13 @@ function pickKym(id,el){
     document.getElementById(focusId).focus({preventScroll:true});
   }, 80);
 }
+
+// Sonuç kartları: çok büyük tutarlarda yazıyı karta sığana kadar küçült (TL alt satıra düşmesin)
+function kartSigdir(){
+  const v=[...document.querySelectorAll('#result .scard:not(.yield) .v')];
+  for(let p=19; p>=11; p--){ v.forEach(e=>e.style.fontSize=p+'px'); if(v.every(e=>e.scrollWidth<=e.clientWidth)) break; }
+}
+window.addEventListener('resize', kartSigdir);
 
 // Tam kata denk gelen tutarda ondalık hata (örn. 224,9999999999) bir kademe eksik adet vermesin diye küçük pay
 function floorTo(n, step){ const x=n/step; return Math.floor(x + 1e-9 + x*1e-14)*step; }
@@ -1310,6 +1316,7 @@ function hesapla(){
   html += `<tr class="total"><td>Toplam Kazanç</td><td>—</td><td class="num">${fmtNum(kazanc,2)}</td></tr>`;
   html += `</tbody></table>`;
   document.getElementById('result').innerHTML = html;
+  kartSigdir();
 }
 
 /* ============ EUROBOND ============
@@ -1411,6 +1418,7 @@ function hesaplaEb(fiyat, tutar){
   html += `<tr class="total"><td>Toplam Kazanç</td><td>—</td><td class="num">${fmtNum(kazanc,2)}</td></tr>`;
   html += `</tbody></table>`;
   document.getElementById('result').innerHTML = html;
+  kartSigdir();
 }
 /* ---------- yardımcılar ---------- */
 function copyCashflow(btn, tableId){
