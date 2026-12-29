@@ -10,17 +10,17 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#eceef1;
+    --bg:#e2e5eb;
     --bg2:#e4e7eb;
     --ink:#111418;
     --card:#ffffff;
-    --line:#d3d8df;
+    --line:#c5cbd5;
     --purple:#0a2a66;
     --purple-d:#071f4d;
     --purple-l:#eaeef6;
     --accent:#0a2a66;
     --gold:#b8860b;
-    --altin:#c9a13b;   /* başlık ve seçim kutularının alt çizgisi */
+    --altin:#c9a13b;   /* başlığın alt çizgisi ve seçim kutularının çerçevesi */
     --muted:#5b6675;
     --tl:#0a2a66;
     --yp:#1565a8;
@@ -97,7 +97,7 @@
   .cur-pill .lbl{font-size:12.5px;color:var(--muted);margin-top:6px;font-weight:500}
   /* seçili kutu: içi dolu lacivert */
   .cur-pill.sel,.cur-pill.sel.yp{border-color:var(--purple);background:var(--purple);box-shadow:0 4px 14px rgba(10,42,102,.25)}
-  .cur-pill,.cur-pill:hover,.cur-pill.sel,.cur-pill.sel.yp{border-bottom:4px solid var(--altin)}
+  .cur-pill,.cur-pill:hover,.cur-pill.sel,.cur-pill.sel.yp{border:2px solid var(--altin)}
   .cur-pill.sel .big{color:#fff}
   .cur-pill.sel .lbl{color:rgba(255,255,255,.78)}
   .cur-pill.sel:hover{background:var(--purple-d)}
