@@ -881,7 +881,7 @@ function accruedCalc(kym, valor){
   if(!next) return 0;
   if(!prev) prev=new Date(next.getTime()-182*86400000);
   const gecen=Math.round((valor-prev)/86400000);
-  const oran=kym.coupons.find(c=> c.date===next.toISOString().slice(0,10))?.rate ?? kym.coupons[0].rate;
+  const oran=kym.coupons.find(c=> +new Date(c.date+'T00:00:00')===+next)?.rate ?? kym.coupons[0].rate;
   return oran*(gecen/182);
 }
 function bxtAccruedCalc(){
@@ -906,7 +906,7 @@ function bxtGetiriFromKirli(kirli100){
   }
   const firstFrac=flows[0].g/182;
   const npv=(i)=>flows.reduce((s,f,idx)=>s+f.t/Math.pow(1+i,firstFrac+idx),0)-kirli100;
-  let lo=-0.99,hi=5,mid;
+  let lo=-0.99,hi=1e6,mid;
   for(let it=0;it<200;it++){mid=(lo+hi)/2;if(npv(mid)>0)lo=mid;else hi=mid;}
   return mid*2*100;
 }
@@ -1024,7 +1024,7 @@ function bxtRecalc(src){
             // dönemsel IRR → efektif yıllık: (1+i)² − 1
             const firstFrac=gun0/182;
             const npv=i=>flows.reduce((a,f,idx)=>a+f.t/Math.pow(1+i,firstFrac+idx),0)-kirli100;
-            let lo=-0.99,hi=5,mid;
+            let lo=-0.99,hi=1e6,mid;
             for(let it=0;it<200;it++){mid=(lo+hi)/2;if(npv(mid)>0)lo=mid;else hi=mid;}
             const sIrr = r2(mid*2*100)/100;          // dönemsel IRR × 2, 2 haneye yuvarlı
             bilesik=((1+sIrr/2)**2-1)*100;
@@ -1217,7 +1217,7 @@ function dibsGetiri(k, fiyat, valor, anapara, yatirilan){
         // Bloomberg yöntemi: dönemsel IRR × 2 (bond-equivalent yield)
         const firstFrac = flows[0].g/182; // ilk kupona kesirli dönem
         const npv = (i)=> flows.reduce((s,f,idx)=> s + f.t/Math.pow(1+i, firstFrac+idx), 0) - fiyat100;
-        let lo=-0.99, hi=5, mid;
+        let lo=-0.99, hi=1e6, mid;
         for(let it=0; it<200; it++){ mid=(lo+hi)/2; if(npv(mid)>0) lo=mid; else hi=mid; }
         basitGetiri = mid*2*100;          // yıllıklandır
         getiriNot = `Dönemsel %${fmtNum(mid*100,4)} × 2`;
