@@ -107,9 +107,9 @@
   th{background:var(--purple);color:#fff;font-size:13px;letter-spacing:0;font-weight:700}
   td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   tr:last-child td{border-bottom:none}
-  tr.total td{background:#e7faf0;font-weight:800;border-top:2px solid var(--purple);color:#079d4a;font-size:15px}
-  tr.subtotal td{background:#fff4e0;font-weight:800;border-top:1px solid var(--gold);color:#d97e00}
-  tr.invest td{background:#fdeae8;font-weight:800;color:#e02517}
+  tr.total td{background:#e7faf0;font-weight:600;border-top:2px solid var(--purple);color:#079d4a;font-size:15px}
+  tr.subtotal td{background:#fff4e0;font-weight:600;border-top:1px solid var(--gold);color:#d97e00}
+  tr.invest td{background:#fdeae8;font-weight:600;color:#e02517}
   .badge{display:inline-block;padding:2px 8px;font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:600;border:1px solid currentColor}
   .badge.tl{color:var(--accent)}
   .badge.yp{color:var(--yp)}
@@ -118,7 +118,7 @@
   .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:13px;margin:22px 0}
   .scard{border:1px solid var(--line);background:var(--card);padding:15px 14px;min-width:0}
   .scard .k{font-size:12px;letter-spacing:0;color:var(--muted);font-weight:600}
-  .scard .v{font-size:22px;line-height:30px;white-space:nowrap;font-weight:700;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--accent)}
+  .scard .v{font-size:22px;line-height:30px;white-space:nowrap;font-weight:600;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--accent)}
   .scard.win .v{color:var(--win)}
   /* getiri kartı: başlık gibi lacivert zemin, altın çerçeve */
   .scard.yield{border:2px solid var(--altin);background:var(--purple);padding:14px 13px}
@@ -140,9 +140,9 @@
   .list-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 15px;border:1px solid var(--line);background:var(--card);margin-bottom:8px;cursor:pointer;transition:.12s}
   .list-item:hover{border-color:var(--purple);background:var(--purple-l)}
   .list-item.picked{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple),0 0 12px rgba(255,140,0,.2);background:var(--purple-l)}
-  .li-main{font-weight:700;font-size:15px;color:var(--accent)}
+  .li-main{font-weight:600;font-size:15px;color:var(--accent)}
   .li-sub{font-size:12.5px;color:var(--muted);margin-top:3px}
-  .li-date{font-size:12.5px;color:var(--purple);margin-top:4px;font-weight:700}
+  .li-date{font-size:12.5px;color:var(--purple);margin-top:4px;font-weight:600}
   .card-box{border:1px solid var(--line);background:var(--card);padding:18px;margin-bottom:18px}
   .cf-head{display:flex;align-items:center;justify-content:space-between;margin:26px 0 10px}
   .sis-sek{font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:.4px;padding:9px 22px;cursor:pointer;
@@ -162,7 +162,7 @@
   .suggest-box{position:absolute;left:0;right:0;top:100%;z-index:50;background:var(--card);border:1px solid var(--purple);border-top:none;max-height:260px;overflow-y:auto;box-shadow:0 6px 16px rgba(10,42,102,.15)}
   .suggest-item{padding:10px 13px;cursor:pointer;border-bottom:1px solid var(--line);font-size:13px}
   .suggest-item:hover,.suggest-item.active{background:var(--purple-l)}
-  .suggest-item .si-isin{font-weight:700;color:var(--purple)}
+  .suggest-item .si-isin{font-weight:600;color:var(--purple)}
   .suggest-item .si-meta{font-size:12px;color:var(--muted);margin-top:2px}
   #loginOverlay{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;align-items:center;justify-content:center}
   #adminBar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-left:4px solid var(--purple);background:var(--card);padding:10px 14px;margin:0 0 18px}
