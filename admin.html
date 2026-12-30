@@ -752,7 +752,8 @@ function saveKym(){
     document.querySelectorAll('#couponRows .crow').forEach(r=>{
       const d=r.querySelector('.c-date').value;
       const rt=parseRate(r.querySelector('.c-rate').value);
-      if(d && rt>0) coupons.push({date:d, rate:rt}); else eksik++;
+      if(d && rt>0) coupons.push({date:d, rate:rt});
+      else if(d || r.querySelector('.c-rate').value.trim()) eksik++;   // tamamen boş satır atlanır, yarım satır uyarılır
     });
     if(eksik){ alert(eksik+' kupon satırında tarih ya da oran eksik. Doldurun veya ✕ ile silin.'); return; }
     if(!coupons.length){ alert('En az bir kupon (tarih + oran) girin.'); return; }
