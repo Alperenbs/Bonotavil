@@ -630,7 +630,7 @@ function ebCcyDefaults(){
 }
 // Kaydı doğrula; hata metni ya da null döner. Uyarı (ilk kupon vadeyle aynı takvimde değil) ayrı.
 function ebValidate(k){
-  if(!/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(k.isin||'')) return 'ISIN geçersiz: '+(k.isin||'(boş)');
+  if(!k.isin) return 'ISIN girin.';
   if(!(k.cpn>=0)) return k.isin+': kupon oranı geçersiz';
   if(![1,2,4].includes(k.freq)) return k.isin+': kupon sıklığı geçersiz';
   if(!k.maturity||!k.accrual||!k.firstCpn) return k.isin+': vade, faiz başlangıç ve ilk kupon tarihleri gerekli';
@@ -698,12 +698,9 @@ function flagWed(inp){
 }
 let editingId = null;
 
-// Kayıttan önce: kesin hatalar kaydı durdurur, şüpheli olanlar sorulur
+// Kayıttan önce şüpheli görünenler sorulur; kaydı engellemez
 function tanimKontrol(rec){
   const baska = kymetler.filter(k=>k.id!==editingId);
-  if(!/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(rec.isin)){ alert('ISIN geçersiz: '+(rec.isin||'(boş)')+'\n12 karakter olmalı.'); return false; }
-  const ayni = baska.find(k=>(k.isin||'').toUpperCase()===rec.isin);
-  if(ayni && !(rec.type==='EUROBOND' && ayni.type==='EUROBOND' && editingId===null)){ alert('Bu ISIN zaten tanımlı: '+(ayni.bank?ayni.bank+'-':'')+ayni.isin+'\nDeğiştirmek için listeden "Düzenle"ye basın.'); return false; }
   const s = [], bugun = new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
   const kod = rec.bank && baska.find(k=>k.bank===rec.bank && k.isin!==rec.isin && k.maturity>=bugun);
   if(kod) s.push('Banka kodu '+rec.bank+' başka kıymette de var: '+kod.isin);
@@ -747,15 +744,13 @@ function saveKym(){
   const maturity = document.getElementById('dMaturity').value;
   if(!maturity){ alert('İtfa tarihi girin.'); return; }
   const cur = (t==='YP_KUPON')?'YP':'TL';
-  let coupons=[], eksik=0;
+  let coupons=[];
   if(t!=='ISKONTO'){
     document.querySelectorAll('#couponRows .crow').forEach(r=>{
       const d=r.querySelector('.c-date').value;
       const rt=parseRate(r.querySelector('.c-rate').value);
       if(d && rt>0) coupons.push({date:d, rate:rt});
-      else if(d || r.querySelector('.c-rate').value.trim()) eksik++;   // tamamen boş satır atlanır, yarım satır uyarılır
     });
-    if(eksik){ alert(eksik+' kupon satırında tarih ya da oran eksik. Doldurun veya ✕ ile silin.'); return; }
     if(!coupons.length){ alert('En az bir kupon (tarih + oran) girin.'); return; }
     coupons.sort((a,b)=> new Date(a.date)-new Date(b.date));
     // Çarşamba olmayan kupon varsa kaydı engelleme; sadece bilgilendir
