@@ -425,9 +425,15 @@
 // Netlify'da / veritabanı yokken kiymetler.ashx bulunamaz, otomatik olarak data.json'a geçilir.
 const DATA_URLS = ['kiymetler.ashx', '../kiymetler.ashx', 'data.json', '../data.json'];
 const kaynakAdi = u => /kiymetler\.ashx/.test(u) ? 'SQL veritabanı' : u;
+// id: listede tıklanan / düzenlenen / silinen kıymeti bulmak için; her kıymette farklı olmalı.
+// Eksik ya da tekrar eden id okurken düzeltilir.
 function _clean(arr){
-  return (arr||[]).map(({_seed,_edited,...k})=>({...k, name: String(k.name||k.isin||'').replace(/\s*\((USD|EUR)\)\s*/gi,'').trim()}));
+  const liste = (arr||[]).map(({_seed,_edited,...k})=>({...k, name: String(k.name||k.isin||'').replace(/\s*\((USD|EUR)\)\s*/gi,'').trim()}));
+  const gorulen = new Set();
+  liste.forEach(k=>{ if(typeof k.id!=='number' || !isFinite(k.id) || gorulen.has(k.id)) k.id = yeniId(liste); gorulen.add(k.id); });
+  return liste;
 }
+function yeniId(liste){ return liste.reduce((m,k)=> typeof k.id==='number' && k.id>m ? k.id : m, 0) + 1; }
 let kymetler = [];
 let veriKaynagi = '—';
 let listeDurum = 'yukleniyor';   // 'yukleniyor' | 'tamam' | 'yok'
