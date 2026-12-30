@@ -580,7 +580,7 @@ function pickKym(id,el){
     if(selKym!==secilen) return;   // bu arada ana ekrana dönüldüyse
     form.scrollIntoView({behavior:'smooth', block:'center'});
     const focusId = (selKym.type==='ISKONTO') ? 'inGetiri' : 'inFiyat';
-    document.getElementById(focusId).focus({preventScroll:true});
+    if(!form.contains(document.activeElement)) document.getElementById(focusId).focus({preventScroll:true});
   }, 80);
 }
 
@@ -745,7 +745,7 @@ function sisOkuTL(metin, sutun){
     let fiyatStr;
     if(on.length>=15) fiyatStr=on[harf.indexOf(sutun)];
     else { on=on.filter(x=>x!==''); fiyatStr = on.length===11 ? on[kisa.indexOf(sutun)] : (on.length===15 ? on[harf.indexOf(sutun)] : on[on.length-1]); }
-    out.push({kod:(c[0]||'').replace(/\D/g,''), isin:c[i].toUpperCase(), fiyat:parseTutar(fiyatStr||''), tanim});
+    out.push({kod:(c[0]||'').replace(/\D/g,''), isin:c[i].toUpperCase(), fiyat:parseFiyat(fiyatStr||'', 100), tanim});
   });
   return out;
 }
@@ -770,7 +770,7 @@ function sisOku(){
     let kod, fiyatStr;
     if(c.length>=17 && c[16].toUpperCase()===isin.toUpperCase()){ kod=c[0]; fiyatStr=c[ham]; }   // A'dan başlayan tam satır
     else { const f=c.filter(x=>x!=='' && x!==';'); kod=f[0]; fiyatStr=f[suz]; }                // boş / ';' hücreler atlanmış
-    const fiyat=parseTutar(fiyatStr||'');
+    const fiyat=parseFiyat(fiyatStr||'', 1000);
     sisListe.push({kod:(kod||'').replace(/\D/g,''), isin:isin.toUpperCase(), fiyat});
   });
   document.getElementById('sisOkunan').textContent = sisListe.length
@@ -794,7 +794,7 @@ function sisHesapla(){
       if(eb ? !/^TR/.test(r.isin) : /^TR/.test(r.isin)) tanimsiz.push((r.kod?r.kod+'-':'')+r.isin); return; }
     if(tl ? !(k.type==='ISKONTO' || k.type==='TL_KUPON') : (eb ? k.type!=='EUROBOND' : k.type!=='YP_KUPON')) return;
     if(new Date(k.maturity+'T00:00:00')<=valor) return;
-    if(!(r.fiyat>0)){ fiyatsiz.push((k.bank?k.bank+'-':'')+k.isin); return; }
+    if(fiyatHatasi(k, r.fiyat)){ fiyatsiz.push((k.bank?k.bank+'-':'')+k.isin); return; }
     yp.push({k, fiyat:r.fiyat});
   });
   yp.sort((a,b)=> new Date(a.k.maturity)-new Date(b.k.maturity));
@@ -875,6 +875,7 @@ function toggleBxt(){
 function bxtSuggest(){
   const q = document.getElementById('bxtKod').value.trim().toUpperCase();
   const box = document.getElementById('bxtSuggestBox');
+  if(bxtKym && q!==(bxtKym.isin||'').toUpperCase()){ bxtKym=null; bxtClear(); document.getElementById('bxtInfo').style.display='none'; }   // kod değişti: eski kıymetin değerleri kalmasın
   if(!q){ box.style.display='none'; document.getElementById('bxtInfo').style.display='none'; bxtKym=null; bxtClear(); return; }
   // ISIN içinde geçen veya banka kodu eşleşen, vade sırasına göre
   const bugunB = new Date(); bugunB.setHours(0,0,0,0);
@@ -1051,11 +1052,11 @@ function bxtRecalc(src){
     let kirliDisp = kirli100!=null ? Number((kirli100*(base/100)).toFixed(fiyatDec)) : null;
     if(skip==='temiz' && temizDisp!=null){
       // kullanıcı temiz girdi: kirli = temiz(girilen) + accrued(yuvarlı)
-      const tIn = parseTutar(document.getElementById('bxtTemiz').value);
+      const tIn = parseFiyat(document.getElementById('bxtTemiz').value, 100);
       kirliDisp = Number((tIn + accrDisp).toFixed(fiyatDec));
     } else if(skip==='kirli' && kirliDisp!=null){
       // kullanıcı kirli girdi: temiz = kirli(girilen) − accrued(yuvarlı)
-      const kIn = parseTutar(document.getElementById('bxtKirli').value);
+      const kIn = parseFiyat(document.getElementById('bxtKirli').value, 100);
       temizDisp = Number((kIn - accrDisp).toFixed(fiyatDec));
     } else if(temizDisp!=null){
       // getiriden geldi: TEMİZİ temel al (Bloomberg gibi), kirli = temiz + accrued
@@ -1105,7 +1106,7 @@ function bxtRecalc(src){
   }
 
   if(src==='getiri'){
-    let v=document.getElementById('bxtGetiri').value.replace(/[^\d,]/g,'');
+    let v=document.getElementById('bxtGetiri').value.replace(/\./g,',').replace(/[^\d,]/g,'');
     const getiri=parseRate(v);
     if(!getiri){ return; }
     const kirli100=bxtKirliFromGetiri(getiri);
@@ -1113,13 +1114,13 @@ function bxtRecalc(src){
     const temiz100=kirli100-accr100;
     show(temiz100, kirli100, getiri, 'getiri');
   } else if(src==='temiz'){
-    const temiz100=parseTutar(document.getElementById('bxtTemiz').value)/(base/100);
+    const temiz100=parseFiyat(document.getElementById('bxtTemiz').value, 100)/(base/100);
     if(!temiz100) return;
     const kirli100=temiz100+accr100;
     const getiri=bxtGetiriFromKirli(kirli100);
     show(temiz100, kirli100, getiri, 'temiz');
   } else if(src==='kirli'){
-    const kirli100=parseTutar(document.getElementById('bxtKirli').value)/(base/100);
+    const kirli100=parseFiyat(document.getElementById('bxtKirli').value, 100)/(base/100);
     if(!kirli100) return;
     const temiz100=kirli100-accr100;
     // Tutarlılık: getiriyi "temiz(3 hane) + tam accrued" kirlisinden hesapla
@@ -1127,7 +1128,7 @@ function bxtRecalc(src){
     const getiri=bxtGetiriFromKirli(temiz3+accr100);
     show(temiz100, kirli100, getiri, 'kirli');
   } else if(src==='bilesik'){
-    let v=document.getElementById('bxtBilesik').value.replace(/[^\d,]/g,'');
+    let v=document.getElementById('bxtBilesik').value.replace(/\./g,',').replace(/[^\d,]/g,'');
     const bilesik=parseRate(v);
     if(!bilesik){ return; }
     // Bileşik → basit getiriye çevir (kıymet tipine göre)
@@ -1159,7 +1160,7 @@ function bxtRecalc(src){
   } else {
     // kod veya valör değişti: mevcut bir değer varsa onu koru
     const gv=parseRate(document.getElementById('bxtGetiri').value);
-    const tv=parseTutar(document.getElementById('bxtTemiz').value);
+    const tv=parseFiyat(document.getElementById('bxtTemiz').value, 100);
     const bv=parseRate(document.getElementById('bxtBilesik').value);
     if(gv){ bxtRecalc('getiri'); }
     else if(tv){ bxtRecalc('temiz'); }
@@ -1180,7 +1181,7 @@ function vadeGunIsk(){
 // Kirli fiyat yazılınca getiriyi anlık hesapla (sadece iskontolu)
 function onFiyatInput(){
   if(!selKym || selKym.type!=='ISKONTO') return;
-  const fiyat = parseRate(document.getElementById('inFiyat').value);
+  const fiyat = parseFiyat(document.getElementById('inFiyat').value, 100);
   const gun = vadeGunIsk();
   const gEl = document.getElementById('inGetiri');
   if(!fiyat || fiyat<=0 || gun<=0){ gEl.value=''; return; }
@@ -1191,7 +1192,7 @@ function onFiyatInput(){
 function onGetiriInput(inp){
   if(!selKym || selKym.type!=='ISKONTO') return;
   // sadece rakam ve tek virgül, virgülden sonra en fazla 2 hane
-  let v = inp.value.replace(/[^\d,]/g,'');
+  let v = inp.value.replace(/\./g,',').replace(/[^\d,]/g,'');
   const parts = v.split(',');
   if(parts.length>2) v = parts[0]+','+parts.slice(1).join('');
   v = v.replace(/^(\d*),(\d{0,2}).*$/, (m,a,b)=> b!==undefined && v.includes(',') ? a+','+b : a);
@@ -1229,7 +1230,10 @@ function displayName(k){
 
 // Tutar inputuna binlik nokta ayraci ekler (TR formati: nokta=binlik, virgul=ondalik)
 function formatTutar(inp){
-  let v = inp.value;
+  let v = inp.value.trim();
+  // yapıştırılan İngilizce biçim: 1000000.50 · 1,000,000 · 1,000,000.50
+  if(/^\d{4,}\.\d{1,2}$/.test(v)) v = v.replace('.',',');
+  else if(/^\d{1,3}(,\d{3})+\.\d+$/.test(v) || /^\d{1,3}(,\d{3}){2,}$/.test(v)) v = v.replace(/,/g,'').replace('.',',');
   // izin verilen karakterler: rakam ve virgul
   v = v.replace(/[^\d,]/g,'');
   let [tam, ...ond] = v.split(',');
@@ -1244,6 +1248,27 @@ function parseTutar(s){
   return parseFloat(String(s).replace(/\./g,'').replace(',','.'));
 }
 // Oran gibi tek ondalıklı değerler için: hem nokta hem virgül ondalık sayılır
+// Fiyat okur; ondalık ayırıcı virgül de nokta da olabilir (79,6 = 79.6). "1.012" gibi iki anlama gelen
+// yazımda baz'a (100 ya da 1.000) yakın olan alınır: TL'de 79.600 → 79,6 · YP'de 1.012 → 1012
+function parseFiyat(s, baz){
+  s = String(s==null?'':s).trim();
+  if(!s || !/^[\d.,]+$/.test(s)) return NaN;
+  const nokta = s.lastIndexOf('.'), virgul = s.lastIndexOf(',');
+  if(virgul>=0) return nokta>virgul ? parseFloat(s.replace(/,/g,'')) : parseTutar(s);
+  if(nokta<0) return parseFloat(s);
+  if(s.indexOf('.')!==nokta) return parseTutar(s);
+  const ond = parseFloat(s), bin = parseTutar(s);
+  if(!/^\d{1,3}\.\d{3}$/.test(s) || !(ond>0)) return ond;
+  return Math.abs(Math.log(ond/baz)) <= Math.abs(Math.log(bin/baz)) ? ond : bin;
+}
+function fiyatBaz(k){ return (k.type==='YP_KUPON'||k.type==='EUROBOND') ? 1000 : 100; }
+// Yanlış bazda girilmiş fiyat (YP'ye 101,25 ya da TL'ye 1.012 yazmak gibi)
+function fiyatHatasi(k, f){
+  if(!(f>0)) return 'Geçerli fiyat girin.';
+  if(fiyatBaz(k)===1000 && f<200) return 'Bu kıymette fiyat 1.000 nominal üzerinden girilir (örn. 1.012,50). Girilen: '+fmtNum(f,3);
+  if(fiyatBaz(k)===100 && f>500) return 'Bu kıymette fiyat 100 nominal üzerinden girilir (örn. 100,250). Girilen: '+fmtNum(f,3);
+  return '';
+}
 function parseRate(s){
   if(s===''||s==null) return NaN;
   return parseFloat(String(s).replace(',','.'));
@@ -1326,11 +1351,18 @@ function tabloBasligi(){
 }
 function hesapla(){
   if(!selKym){ alert('Kıymet seçin.'); return; }
-  const fiyat = parseTutar(document.getElementById('inFiyat').value);
+  const fiyat = parseFiyat(document.getElementById('inFiyat').value, fiyatBaz(selKym));
   const tutarEl = (selKym.type==='ISKONTO') ? 'inTutarAlt' : 'inTutar';
   const tutar = parseTutar(document.getElementById(tutarEl).value);
-  if(!fiyat||fiyat<=0){ alert('Geçerli fiyat girin.'); return; }
+  document.getElementById('result').innerHTML='';
+  const fh = fiyatHatasi(selKym, fiyat); if(fh){ alert(fh); return; }
   if(!tutar||tutar<=0){ alert('Geçerli tutar girin.'); return; }
+  const vs = document.getElementById('inValor').value;
+  if(!vs){ alert('Valör tarihi girin.'); return; }
+  if(vs>=selKym.maturity){ alert('Valör, itfa tarihinden ('+fmtDate(selKym.maturity)+') önce olmalı.'); return; }
+  const adim = fiyatBaz(selKym)===1000 ? 1000 : 10;   // en küçük nominal
+  if(floorTo(tutar*fiyatBaz(selKym)/fiyat, adim)<=0){
+    alert('Tutar yetersiz. En az '+fmtNum(adim,0)+' nominal alınabilir, bunun için '+fmtNum(adim*fiyat/fiyatBaz(selKym),2)+' '+(selKym.ccy||selKym.cur)+' gerekir.'); return; }
 
   if(selKym.type==='EUROBOND'){ hesaplaEb(fiyat, tutar); return; }
   // YP kuponlu: par değeri 1000, yuvarlama 1000; diğerleri (TL): par 100, yuvarlama 10
@@ -1543,6 +1575,9 @@ function panoyaYaz(metin, html){
 // 309,22499999999997 gibi ondalık hatayı temizler, yarım kuruş doğru (yukarı) yuvarlanır
 function fmtNum(n,dec){ return Number(Number(Number(n).toFixed(6)).toPrecision(14)).toLocaleString('tr-TR',{minimumFractionDigits:dec,maximumFractionDigits:dec}); }
 function fmtDate(d){ if(!d) return '—'; const x=new Date(d); return x.toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+
+/* Girdi değişince eski sonuç ekranda kalmasın: yeni fiyatla eski sonucun kopyalanması önlenir */
+document.getElementById('calcForm').addEventListener('input', ()=>{ document.getElementById('result').innerHTML=''; });
 
 /* init */
 
