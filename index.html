@@ -794,7 +794,7 @@ function sisHesapla(){
       if(eb ? !/^TR/.test(r.isin) : /^TR/.test(r.isin)) tanimsiz.push((r.kod?r.kod+'-':'')+r.isin); return; }
     if(tl ? !(k.type==='ISKONTO' || k.type==='TL_KUPON') : (eb ? k.type!=='EUROBOND' : k.type!=='YP_KUPON')) return;
     if(new Date(k.maturity+'T00:00:00')<=valor) return;
-    if(fiyatHatasi(k, r.fiyat)){ fiyatsiz.push((k.bank?k.bank+'-':'')+k.isin); return; }
+    if(!(r.fiyat>0)){ fiyatsiz.push((k.bank?k.bank+'-':'')+k.isin); return; }
     yp.push({k, fiyat:r.fiyat});
   });
   yp.sort((a,b)=> new Date(a.k.maturity)-new Date(b.k.maturity));
@@ -1262,13 +1262,6 @@ function parseFiyat(s, baz){
   return Math.abs(Math.log(ond/baz)) <= Math.abs(Math.log(bin/baz)) ? ond : bin;
 }
 function fiyatBaz(k){ return (k.type==='YP_KUPON'||k.type==='EUROBOND') ? 1000 : 100; }
-// Yanlış bazda girilmiş fiyat (YP'ye 101,25 ya da TL'ye 1.012 yazmak gibi)
-function fiyatHatasi(k, f){
-  if(!(f>0)) return 'Geçerli fiyat girin.';
-  if(fiyatBaz(k)===1000 && f<200) return 'Bu kıymette fiyat 1.000 nominal üzerinden girilir (örn. 1.012,50). Girilen: '+fmtNum(f,3);
-  if(fiyatBaz(k)===100 && f>500) return 'Bu kıymette fiyat 100 nominal üzerinden girilir (örn. 100,250). Girilen: '+fmtNum(f,3);
-  return '';
-}
 function parseRate(s){
   if(s===''||s==null) return NaN;
   return parseFloat(String(s).replace(',','.'));
@@ -1355,14 +1348,11 @@ function hesapla(){
   const tutarEl = (selKym.type==='ISKONTO') ? 'inTutarAlt' : 'inTutar';
   const tutar = parseTutar(document.getElementById(tutarEl).value);
   document.getElementById('result').innerHTML='';
-  const fh = fiyatHatasi(selKym, fiyat); if(fh){ alert(fh); return; }
+  if(!fiyat||fiyat<=0){ alert('Geçerli fiyat girin.'); return; }
   if(!tutar||tutar<=0){ alert('Geçerli tutar girin.'); return; }
   const vs = document.getElementById('inValor').value;
   if(!vs){ alert('Valör tarihi girin.'); return; }
   if(vs>=selKym.maturity){ alert('Valör, itfa tarihinden ('+fmtDate(selKym.maturity)+') önce olmalı.'); return; }
-  const adim = fiyatBaz(selKym)===1000 ? 1000 : 10;   // en küçük nominal
-  if(floorTo(tutar*fiyatBaz(selKym)/fiyat, adim)<=0){
-    alert('Tutar yetersiz. En az '+fmtNum(adim,0)+' nominal alınabilir, bunun için '+fmtNum(adim*fiyat/fiyatBaz(selKym),2)+' '+(selKym.ccy||selKym.cur)+' gerekir.'); return; }
 
   if(selKym.type==='EUROBOND'){ hesaplaEb(fiyat, tutar); return; }
   // YP kuponlu: par değeri 1000, yuvarlama 1000; diğerleri (TL): par 100, yuvarlama 10
