@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kirli Fiyat Testi</title>
+<style>
+body{font-family:'Segoe UI',Arial,sans-serif;background:#eaecf1;color:#1b2430;margin:0;padding:28px}
+main{max-width:760px;margin:auto}h1{background:#0a2a66;color:#fff;border-bottom:4px solid #c9a13b;padding:22px;margin:0 0 18px;font-size:24px;text-align:center}
+.k{background:#fff;border:1px solid #c5cbd5;padding:18px 20px;margin-bottom:14px}label{font-size:13px;font-weight:600;margin-right:18px}select{padding:8px;font-size:14px;margin-left:6px}
+.b{display:flex;gap:12px;flex-wrap:wrap}button{flex:1;min-width:190px;background:#0a2a66;color:#fff;border:0;padding:18px 10px;font-size:15px;font-weight:600;cursor:pointer}button:disabled{background:#a9b0bd}
+ol{margin:0;padding-left:20px;line-height:1.7;font-size:14px}#m{font-weight:600;min-height:22px;margin-top:12px;font-size:14px}
+</style></head><body><main>
+<h1>Kirli Fiyat - Bloomberg Testi</h1>
+<div class="k"><label>Senaryo sayısı (her grup)<select id="n"><option>500</option><option selected>2000</option><option>5000</option></select></label>
+<label>Karışım no<select id="tohum"></select></label>
+<label>Excel dili<select id="dil"><option value="tr">Türkçe</option><option value="en">İngilizce</option></select></label></div>
+<div class="k"><div class="b"><button data-g="TL" disabled>TL DİBS hazırla</button><button data-g="YP" disabled>YP DİBS hazırla</button><button data-g="EB" disabled>EUROBOND hazırla</button></div><button id="kop" style="display:none;background:#1a7a4c;width:100%;margin-top:12px">KOPYALA</button><div id="m">Site yükleniyor…</div></div>
+<div class="k"><ol><li>Bir gruba bas, bitince yeşil <b>KOPYALA</b>'ya bas.</li><li>Excel'de boş bir sayfada <b>A1</b>'e tıkla, yapıştır.</li><li>Bloomberg dolunca sağdaki özet tablosuna bak.</li><li>Diğer gruplar için yeni sayfa aç.</li></ol></div>
+<iframe id="site" src="index.html" style="display:none"></iframe>
+</main><script>
+/* Canlı sitenin (index.html) gerçek formunu doldurur: valör + yuvarlanmış kirli fiyat yazar, Hesapla'ya basar, ekrandaki getiriyi okur. */
+const $=i=>document.getElementById(i); let S=null;
+for(let i=1;i<=20;i++) $('tohum').add(new Option(i,i));
+const bekle=setInterval(()=>{ try{ const w=$('site').contentWindow;
+  if(w.eval("typeof listeDurum==='string' && listeDurum==='tamam'")){ clearInterval(bekle);
+    S=w.eval('({kym:kymetler,EB,dibsGetiri,accruedCalc,selectCur,fmtNum,fiyatBaz,doc:document,Event:window.Event})'); document.querySelectorAll('[data-g]').forEach(b=>b.disabled=false); $('m').textContent='Hazır.'; } }catch(e){} },200);
+const G=864e5, D=s=>new Date(s+'T00:00:00Z'), I=d=>d.toISOString().slice(0,10), ekle=(s,n)=>I(new Date(+D(s)+n*G)), hs=s=>[0,6].includes(D(s).getUTCDay());
+const KAT=['Yakın valör','Kupondan 1 gün önce','Kupon günü','Kupondan 1 gün sonra','Kupondan 2-5 gün sonra','İtfaya 181-184 gün','Son iki kupon geçişi','İtfaya 1-10 gün','İtfaya 11-60 gün','Ay sonu / ay başı','Şubat sonu','Rastgele gün','Hafta sonu'];
+function kuponlar(k){ return k.type==='EUROBOND' ? S.EB.dates(k).map(S.EB.iso) : k.coupons.map(c=>c.date).sort(); }
+function gunler(k,bugun){ // kategori → valör listesi
+  const c=kuponlar(k).filter(x=>x>bugun), m=k.maturity, g=KAT.map(()=>[]), ek=(i,s)=>{ if(s>=bugun && s<m && (i===12?hs(s):!hs(s))) g[i].push(s); };
+  for(let i=0;i<12;i++) ek(0,ekle(bugun,i));
+  if(k.type!=='ISKONTO') c.forEach((x,i)=>{ if(x<m){ ek(1,ekle(x,-1)); ek(2,x); ek(3,ekle(x,1)); for(let j=2;j<6;j++) ek(4,ekle(x,j)); }
+    if(i>=c.length-3 && x<m) for(let j=-3;j<4;j++) ek(6,ekle(x,j)); });
+  for(let j=181;j<185;j++) ek(5,ekle(m,-j)); for(let j=1;j<11;j++) ek(7,ekle(m,-j)); for(let j=11;j<61;j++) ek(8,ekle(m,-j));
+  const son=Math.round((D(m)-D(bugun))/G);
+  for(let j=0;j<son;j++){ const s=ekle(bugun,j), gn=+s.slice(8), ay=s.slice(5,7), ys=ekle(s,1).slice(8)==='01';
+    if(ys||gn>=30||gn===1) ek(9,s); if((ay==='02'&&gn>=26)||(ay==='03'&&gn<=2)) ek(10,s); ek(11,s); ek(12,s); }
+  return g; }
+const NORMAL={TL:[20,25,28,30,32,34,35,36,38,40,42,45,50],YP:[2,3,3.5,4,4.5,5,5.5,6,7],EB:[3,4,5,5.5,6,6.5,7,7.5,8,9,10]};
+const UC={TL:[-20,-5,-1,0,.5,5,10,75,100,150,250,500],YP:[-10,-3,-1,0,.25,1,10,15,25,50,100],EB:[-10,-3,-1,0,.25,1,15,20,30,50,100]};
+const SABIT=[5,10,25,50,75,90,99.999,100,100.001,105,110,125,150,200];
+function analiz(k,v){ if(k.type==='EUROBOND'){ const an=S.EB.analiz(k,v); return {an,ai:an.ai}; } return {vd:new Date(v+'T00:00:00'), ai:S.accruedCalc(k,new Date(v+'T00:00:00'))}; }
+let acik='';
+function formdan(k,v,kirliYazi){ // gerçek formu doldur, Hesapla'ya bas, ekrandaki getiriyi oku
+  const d=S.doc, q=i=>d.getElementById(i), yaz=(i,x)=>{ q(i).value=x; q(i).dispatchEvent(new S.Event('input',{bubbles:true})); };
+  if(acik!==k.cur){ S.selectCur(k.cur); acik=k.cur; }
+  const kart=[...d.querySelectorAll('#kymItems .list-item')].find(e=>e.textContent.includes(k.bank+'-'+k.isin)); kart.click();
+  yaz('inValor',v); yaz(k.type==='ISKONTO'?'inTutarAlt':'inTutar','100000000'); yaz('inFiyat',kirliYazi);
+  d.querySelector('#calcForm button').click();
+  const c=d.querySelector('#result .scard.yield .v'); return c ? parseFloat(c.textContent.replace(/[%.]/g,'').replace(',','.')) : null; }
+// hedef getiriye denk gelen temiz fiyat (sadece fiyat seçmek için; 3 haneye yuvarlanır, getiri yuvarlanmış fiyattan hesaplanır)
+function fiyatSec(k,v,a,y){ let ak; if(k.type==='EUROBOND') return S.EB.kirli(a.an,y/100,k.freq)-a.ai;
+  if(k.type==='ISKONTO') return 100/(1+y/100*(D(k.maturity)-D(v))/G/365);
+  ak=k.coupons.filter(c=>c.date>v).sort((x,z)=>x.date<z.date?-1:1).map(c=>[(D(c.date)-D(v))/G,c.rate]); ak[ak.length-1][1]+=100;
+  if(ak.length===1&&ak[0][0]<=182) return ak[0][1]/(1+y/100*ak[0][0]/365)-a.ai;
+  return ak.reduce((s,x,i)=>s+x[1]/Math.pow(1+y/200,ak[0][0]/182+i),0)-a.ai; }
+function uret(grup,N,tohum){
+  let r=(tohum*7919+({TL:1,YP:2,EB:3})[grup]*104729)>>>0; const R=n=>{ r=(r+0x6D2B79F5)>>>0; let t=Math.imul(r^r>>>15,1|r); t=t+Math.imul(t^t>>>7,61|t)^t; return Math.floor(((t^t>>>14)>>>0)/4294967296*n); };
+  const b=new Date(); b.setMinutes(b.getMinutes()-b.getTimezoneOffset()); const bugun=I(b);
+  const L=S.kym.filter(k=>k.cur===grup&&k.maturity>bugun).map(k=>({k,g:gunler(k,bugun)})), gor=new Set(), out=[]; let i=0;
+  for(let den=0; out.length<N && den<N*40; den++){
+    const kt=den%KAT.length, u=L.filter(x=>x.g[kt].length); if(!u.length) continue;
+    const x=u[Math.floor(den/KAT.length)%u.length], v=x.g[kt][R(x.g[kt].length)], a=analiz(x.k,v), uc=R(5)<2, sab=uc&&R(3)===0, H=(uc?UC:NORMAL)[grup];
+    const t=Number((sab?SABIT[R(SABIT.length)]:fiyatSec(x.k,v,a,H[R(H.length)])).toFixed(3)); if(!(t>=1&&t<=1000)) continue;
+    const an=[x.k.isin,v,t].join(); if(gor.has(an)) continue; gor.add(an);
+    const bz=S.fiyatBaz(x.k), hane=bz===1000?2:3, yazi=S.fmtNum((t+a.ai)*bz/100,hane), kirli=parseFloat(yazi.replace(/\./g,'').replace(',','.'));
+    const y=formdan(x.k,v,yazi); if(y==null||!isFinite(y)) continue;
+    out.push({k:x.k,v,t,ai:a.ai,y,kirli,bz,hane,kat:KAT[kt],uc:uc?'Uç':'Normal'}); }
+  return out.sort((p,q)=>KAT.indexOf(p.kat)-KAT.indexOf(q.kat)||(p.k.maturity<q.k.maturity?-1:p.k.maturity>q.k.maturity?1:0)); }
+const TR={IF:'EĞER',AND:'VE',ISNUMBER:'ESAYIYSA',ABS:'MUTLAK',MAX:'MAK',MIN:'MİN',SEARCH:'MBUL',IFERROR:'EĞERHATA',COUNTIFS:'ÇOKEĞERSAY',ROUND:'YUVARLA'};
+function tsv(o,grup,dil){
+  const tr=dil==='tr', s=n=>String(+n.toFixed(8)).replace('.',tr?',':'.'), F=f=>{ if(!tr) return f;   // İngilizce yazılan formülü Türkçe Excel'e çevir
+    return f.split('"').map((p,i)=>i%2?p:p.replace(/\b[A-Z]+(?=\()/g,x=>TR[x]||x).replace(/,/g,';').replace(/(\d)\.(\d)/g,'$1,$2')).join('"'); };
+  const son=o.length+4, bas=['Grup','Kod','ISIN','Senaryo','Fiyat Tipi','Valör','Valör No','Temiz (BBG’ye)','Kirli (siteye yazılan)','BBG İşlemiş','BBG Kirli','Site Getiri (ekran)','BBG Getiri','Getiri Farkı','Sonuç','','Özet','Toplam','Tutan','Fark var','BBG faiz 0','BBG yok','Bekleyen'];
+  const ad=[...KAT,'Normal','Uç'], sat=[], S1='$O$5:$O$'+son, SN=['TUTUYOR','FARK VAR','BBG FAİZ 0','BBG YOK','BEKLİYOR'];
+  const oz=i=>{ if(i<ad.length){ const n=i+5, K='$'+(i<KAT.length?'D':'E'), a=K+'$5:'+K+'$'+son; return ['',ad[i],F(`=COUNTIFS(${a},Q${n})`),...SN.map(z=>F(`=COUNTIFS(${a},Q${n},${S1},"${z}")`))]; }
+    if(i===ad.length) return ['','TOPLAM',F(`=COUNTIFS($A$5:$A$${son},"*")`),...SN.map(z=>F(`=COUNTIFS(${S1},"${z}")`))];
+    if(i===ad.length+1) return ['','En büyük getiri farkı',F(`=MAX(MAX($N$5:$N$${son}),-MIN($N$5:$N$${son}))`)]; return []; };
+  sat.push([`Kirli Fiyat Testi - ${grup} - ${o.length} senaryo - karışım ${$('tohum').value}`],[],[],bas);
+  o.forEach((x,i)=>{ const n=i+5, no=x.v.replace(/-/g,''), c=x.bz/100, ky=x.bz===1000?'0.0052':'0.00052', gt=grup==='EB'?'0.000101':'0.0051';
+    const g=`ABS(L${n}-M${n})<=MAX(${gt},ABS(L${n})/10000000)`;
+    sat.push([x.k.cur+(x.k.ccy?' '+x.k.ccy:''),x.k.bank,x.k.isin,x.kat,x.uc,tr?x.v.split('-').reverse().join('.'):x.v,no,s(x.t),s(x.kirli),
+    F(`=BDP(C${n}&"@ISEL ISIN","INT_ACC","SETTLE_DT",G${n}&"")`),
+    F(`=IF(ISNUMBER(J${n}),ROUND((H${n}+J${n})*${c},${x.hane}),"")`), s(x.y),
+    F(`=BDP(C${n}&"@ISEL ISIN","YAS_BOND_YLD","YAS_BOND_PX",H${n},"SETTLE_DT",G${n}&"")`),
+    F(`=IF(ISNUMBER(M${n}),L${n}-M${n},"")`),
+    F(`=IF(AND(ISNUMBER(J${n}),ISNUMBER(M${n})),IF(AND(ABS(I${n}-(H${n}+J${n})*${c})<=${ky},${g}),"TUTUYOR",IF(AND(J${n}=0,${g}),"BBG FAİZ 0","FARK VAR")),IFERROR(IF(ISNUMBER(SEARCH("Request",J${n}&M${n})),"BEKLİYOR","BBG YOK"),"BBG YOK"))`), ...oz(i)]); });
+  return sat.map(r=>r.join('\t')).join('\r\n'); }
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{ const g=b.dataset.g; $('kop').style.display='none'; $('m').textContent='Form dolduruluyor, birkaç saniye…'; document.querySelectorAll('[data-g]').forEach(x=>x.disabled=true); await new Promise(r=>setTimeout(r,50));
+  try{ const o=uret(g,+$('n').value,+$('tohum').value); window._son=o; window._tsv=tsv(o,g,$('dil').value);
+    $('kop').textContent=`KOPYALA (${b.textContent.replace(' hazırla','')}, ${o.length} senaryo)`; $('kop').style.display='block'; $('m').textContent='Hazır, yeşil düğmeye bas.'; }
+  catch(e){ $('m').textContent='Hata: '+e.message; } document.querySelectorAll('[data-g]').forEach(x=>x.disabled=false); });
+$('kop').onclick=async()=>{ try{ await navigator.clipboard.writeText(_tsv); }catch(e){ const a=document.createElement('textarea'); a.value=_tsv; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
+  $('m').textContent="✓ Kopyalandı. Excel'de boş sayfada A1'e yapıştır."; };
+</script></body></html>

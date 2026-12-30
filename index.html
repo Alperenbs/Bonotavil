@@ -834,7 +834,7 @@ function sisHesapla(){
     </div>`;
     // Bilgi tablosu: nakit akışının hangi fiyat ve getiriyle hesaplandığı (kopyalanınca nakit akış tablosunun üstünde ayrı tablo)
     html+=`<table class="siscf-t ${grup}" style="margin-bottom:10px"><thead><tr><th>Kıymet Kodu</th><th>ISIN Kodu</th><th>Vade</th><th class="num">Sistem Satış Fiyatı</th><th class="num">Sistem Satış ${eb?'Getiri':'Basit Getiri'}</th></tr></thead><tbody>
-      <tr><td>${k.bank||'—'}</td><td>${k.isin}</td><td>${fmtDate(k.maturity)}</td><td class="num">${fmtNum(fiyat, tl?3:2)}</td><td class="num">${basitGetiri!=null?'%'+fmtNum(basitGetiri, eb?4:2):'—'}</td></tr></tbody></table>`;
+      <tr><td>${k.bank||'—'}</td><td>${k.isin}</td><td>${fmtDate(k.maturity)}</td><td class="num">${fmtNum(fiyat, tl?3:2)}</td><td class="num">${basitGetiri!=null?'%'+fmtNum(basitGetiri, eb?4:2, 9):'—'}</td></tr></tbody></table>`;
     html+=`<table id="${tid}" class="siscf-t ${grup}"><thead><tr><th>${ad}</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
     html+=`<tr class="invest"><td>Yatırılan Tutar</td><td>${fmtDate(valor)}</td><td class="num">${fmtNum(yatirilan,2)}</td></tr>`;
     html+=rows;
@@ -1387,7 +1387,7 @@ function hesapla(){
     <div class="scard"><div class="k">Yatırılan Tutar</div><div class="v">${fmtNum(yatirilan,2)} <small>${cur}</small></div></div>
     <div class="scard"><div class="k">Toplam Geri Dönüş Tutarı</div><div class="v">${fmtNum(toplamKupon+anapara,2)} <small>${cur}</small></div></div>
     <div class="scard win"><div class="k">Toplam Kazanç</div><div class="v">${fmtNum(kazanc,2)} <small>${cur}</small></div></div>
-    ${basitGetiri!==null?`<div class="scard yield"><div class="k">Yıllık Basit Getiri</div><div class="v">%${fmtNum(basitGetiri,2)}</div></div>`:''}
+    ${basitGetiri!==null?`<div class="scard yield"><div class="k">Yıllık Basit Getiri</div><div class="v">%${fmtNum(basitGetiri,2,9)}</div></div>`:''}
   </div>`;
 
   html += tabloBasligi();
@@ -1493,7 +1493,7 @@ function hesaplaEb(fiyat, tutar){
     <div class="scard"><div class="k">Yatırılan Tutar</div><div class="v">${fmtNum(yatirilan,2)} <small>${cur}</small></div></div>
     <div class="scard"><div class="k">Toplam Geri Dönüş Tutarı</div><div class="v">${fmtNum(toplamKupon+anapara,2)} <small>${cur}</small></div></div>
     <div class="scard win"><div class="k">Toplam Kazanç</div><div class="v">${fmtNum(kazanc,2)} <small>${cur}</small></div></div>
-    <div class="scard yield"><div class="k">Yıllık Getiri</div><div class="v">%${fmtNum(y*100,4)}</div></div>
+    <div class="scard yield"><div class="k">Yıllık Getiri</div><div class="v">%${fmtNum(y*100,4,9)}</div></div>
   </div>`;
   html += tabloBasligi();
   html += `<table id="cfTable"><thead><tr><th>${b.bank?b.bank+'-':''}${b.isin}</th><th>Tarih</th><th class="num">Tutar (${cur})</th></tr></thead><tbody>`;
@@ -1567,7 +1567,8 @@ function panoyaYaz(metin, html){
   return yazildi;
 }
 // 309,22499999999997 gibi ondalık hatayı temizler, yarım kuruş doğru (yukarı) yuvarlanır
-function fmtNum(n,dec){ return Number(Number(Number(n).toFixed(6)).toPrecision(14)).toLocaleString('tr-TR',{minimumFractionDigits:dec,maximumFractionDigits:dec}); }
+// on: ön yuvarlama hanesi — tutarlarda 6 (toplama/çıkarma hatasını siler), getirilerde 9 (çift yuvarlama son haneyi oynatmasın)
+function fmtNum(n,dec,on=6){ return Number(Number(Number(n).toFixed(on)).toPrecision(14)).toLocaleString('tr-TR',{minimumFractionDigits:dec,maximumFractionDigits:dec}); }
 function fmtDate(d){ if(!d) return '—'; const x=new Date(typeof d==='string' && d.length===10 ? d+'T00:00:00' : d); return x.toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric'}); }
 
 /* Girdi değişince eski sonuç ekranda kalmasın: yeni fiyatla eski sonucun kopyalanması önlenir */
