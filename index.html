@@ -818,7 +818,7 @@ function sisHesapla(){
         const duz = Math.abs(x.kupon-k.cpn/k.freq)>1e-9 ? ' düzensiz' : '';
         rows+=`<tr><td>Kupon Ödemesi #${i+1} (%${yuzde(x.kupon)}${duz})</td><td>${fmtDate(EB.iso(x.d))}</td><td class="num">${fmtNum(kup,2)}</td></tr>`;
       });
-      basitGetiri = EB.getiri(an, k.freq, fiyat/10)*100;
+      basitGetiri = EB.getiriKirli(an, k.freq, fiyat)*100;
     } else {
       (k.coupons||[]).filter(c=> new Date(c.date+'T00:00:00')>valor).sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach((c,i)=>{
         const kup=adet*(c.rate/100); toplamKupon+=kup;
@@ -1446,6 +1446,13 @@ const EB = {
     if(an.flows.length===1){ const x=an.flows[0]; return x.cf/(1+y/f*x.t); }
     return an.flows.reduce((p,x)=>p+x.cf/Math.pow(1+y/f,x.t),0);
   },
+  // 1.000 nominal kirli fiyattan getiri. Kirli fiyat 2-3 haneye yuvarlanmış girilir (1.029,83); işlemiş faiz tam düşülüp
+  // temiz fiyat 3 haneye oturtulur, tam kirli fiyat ondan kurulur (DİBS'tekiyle aynı mantık). 4+ hane girilirse aynen kullanılır.
+  getiriKirli(an,f,fiyat){
+    const k=fiyat/10; if(Math.abs(fiyat*1000-Math.round(fiyat*1000))>1e-5) return EB.getiri(an,f,k);
+    const temiz=Math.ceil((k-an.ai)*1000-0.5-1e-6)/1000;
+    return EB.getiri(an,f,temiz+an.ai);
+  },
   getiri(an,f,kirli){
     if(an.flows.length===1){ const x=an.flows[0]; return (x.cf/kirli-1)*f/x.t; }   // son dönem: basit, doğrudan
     let lo=-0.99*f, hi=1e4;
@@ -1472,7 +1479,7 @@ function hesaplaEb(fiyat, tutar){
   const adet = floorTo((tutar*1000)/fiyat, 1000);
   const yatirilan = (adet*fiyat)/1000;
   const kirli100 = fiyat/10, temiz100 = kirli100 - an.ai;
-  const y = EB.getiri(an, f, kirli100), esd = EB.esdeger(an, f, y);
+  const y = EB.getiriKirli(an, f, fiyat), esd = EB.esdeger(an, f, y);
   let rows=[], toplamKupon=0;
   an.flows.forEach((x,i)=>{
     const k = adet*x.kupon/100; toplamKupon += k;
