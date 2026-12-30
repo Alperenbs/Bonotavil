@@ -1148,8 +1148,10 @@ async function kaydet(){
     if(sunucuBilgi && sunucuBilgi.yetkili===false){ alert('Sunucu kaydetme yetkiniz olmadığını bildiriyor'+(sunucuBilgi.kullanici?' ('+sunucuBilgi.kullanici+')':'')+'.\nBT ile görüşün. Liste data.json olarak indirilecek.'); downloadData(); return; }
     const btn=document.getElementById('kaydetBtn'); btn.disabled=true; btn.textContent='Kaydediliyor…';
     try{
+      const giden = listJSON();
       const j = await sunucuyaKaydet();
-      dirty=false; try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
+      // kayıt sürerken yeni değişiklik yapıldıysa o hâlâ kaydedilmemiştir
+      if(listJSON()===giden){ dirty=false; try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} }
       setStatus('✓ '+(sunucuBilgi&&sunucuBilgi.kaynak==='sql'?'Veritabanına':'Sunucuya')+' kaydedildi '+j.zaman+' ('+j.adet+' kıymet) — şubeler sayfayı yenileyince görür');
     }catch(e){
       if(e.oturum){ alert(e.message); return; }
@@ -1327,7 +1329,7 @@ function sisSekme(m){
   ['sisYapistir','sisSutun','sisTutar'].forEach(a=>['','TL','EB'].forEach(e=>{
     document.getElementById(a+e).style.display = (e===({yp:'', tl:'TL', eb:'EB'})[m]) ? '' : 'none'; }));
   const ta=_sisEl('sisYapistir','sisYapistirTL');
-  if(!ta.value){ try{ ta.value = localStorage.getItem(_sisSakla()) || ''; }catch(e){} }
+  if(!ta.value){ try{ if(localStorage.getItem(_sisSakla()+'Gun')===new Date().toDateString()) ta.value = localStorage.getItem(_sisSakla()) || ''; }catch(e){} }   // sadece bugün yapıştırılan liste geri gelir
   try{ localStorage.setItem('tahvilSistemSekme', m); }catch(e){}
   sisOku();
 }
@@ -1373,7 +1375,7 @@ function sisOkuTL(metin, sutun){
 }
 function sisOku(){
   const metin=_sisEl('sisYapistir','sisYapistirTL').value;
-  try{ localStorage.setItem(_sisSakla(), metin); }catch(e){}
+  try{ localStorage.setItem(_sisSakla(), metin); localStorage.setItem(_sisSakla()+'Gun', new Date().toDateString()); }catch(e){}
   const sutun=_sisEl('sisSutun','sisSutunTL').value;
   if(sisMod==='tl'){
     sisListe=sisOkuTL(metin, sutun);
@@ -2163,7 +2165,7 @@ function copyCashflow(btn, tableId){
     return '<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px">'
       + kopya.innerHTML + '</table>';
   }).join('<br>');
-  const okMsg = ()=>{ const t=btn.textContent; btn.textContent='✓ Kopyalandı'; setTimeout(()=>btn.textContent=t,1500); };
+  const okMsg = ()=>{ if(!btn.dataset.ad) btn.dataset.ad=btn.textContent; btn.textContent='✓ Kopyalandı'; clearTimeout(btn._zaman); btn._zaman=setTimeout(()=>btn.textContent=btn.dataset.ad,1500); };
   if(navigator.clipboard && window.ClipboardItem){
     const item = new ClipboardItem({
       'text/plain': new Blob([tsv], {type:'text/plain'}),
@@ -2186,7 +2188,7 @@ function panoyaYaz(metin, html){
 }
 // 309,22499999999997 gibi ondalık hatayı temizler, yarım kuruş doğru (yukarı) yuvarlanır
 function fmtNum(n,dec){ return Number(Number(Number(n).toFixed(6)).toPrecision(14)).toLocaleString('tr-TR',{minimumFractionDigits:dec,maximumFractionDigits:dec}); }
-function fmtDate(d){ if(!d) return '—'; const x=new Date(d); return x.toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+function fmtDate(d){ if(!d) return '—'; const x=new Date(typeof d==='string' && d.length===10 ? d+'T00:00:00' : d); return x.toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric'}); }
 
 /* Girdi değişince eski sonuç ekranda kalmasın: yeni fiyatla eski sonucun kopyalanması önlenir */
 document.getElementById('calcForm').addEventListener('input', ()=>{ document.getElementById('result').innerHTML=''; });
